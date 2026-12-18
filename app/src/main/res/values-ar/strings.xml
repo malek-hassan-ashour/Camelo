@@ -285,4 +285,47 @@
     <string name="brave_reset_defaults">استعادة افتراضيات Brave</string>
     <string name="brave_reset_desc">تعيد تعيين إعدادات وقائمة استثناءات وعداد طبقة Brave فقط دون المساس بإعدادات CAMELO الأصلية.</string>
     <string name="brave_limitations_note">تصفية طلبات الشبكة فقط عبر Android WebView shouldInterceptRequest؛ هذه الطبقة لا تطبق مرشحات التجميل (cosmetic).</string>
+
+    <!-- Open-Source Anti-Fingerprinting Protection -->
+    <string name="fp_section_title">الحماية من البصمة الرقمية</string>
+    <string name="fp_master_title">مكافحة التتبع بالبصمة</string>
+    <string name="fp_master_desc">حماية مفتوحة المصدر تعمل قبل سكربتات الصفحة اعتماداً على DuckDuckGo content-scope-scripts ‏(Apache-2.0) وCanvasBlocker ‏(MPL-2.0).</string>
+    <string name="fp_status_standard">قياسي</string>
+    <string name="fp_status_strict">صارم</string>
+    <string name="fp_status_disabled">معطّل</string>
+    <string name="fp_status_unsupported">غير مدعوم</string>
+    <string name="fp_mode_label">وضع الحماية</string>
+    <string name="fp_mode_standard">قياسي</string>
+    <string name="fp_mode_strict">صارم</string>
+    <string name="fp_mode_disabled">معطّل</string>
+    <string name="fp_mode_standard_desc">حماية متوازنة تحافظ على تخطيط المواقع وتوافقها باستخدام DuckDuckGo content-scope-scripts.</string>
+    <string name="fp_mode_strict_desc">يضيف تمويه DOMRect وTextMetrics من CanvasBlocker وتمويه WebGL readPixels. قد يؤثر على قياسات التخطيط الدقيقة في بعض المواقع.</string>
+    <string name="fp_mode_disabled_desc">تم إيقاف الحماية من البصمة فقط. تبقى حماية المتتبعات وBrave adblock-rust فعالة دون تغيير.</string>
+    <string name="fp_webview_unsupported_note">إصدار Android WebView الحالي لا يدعم DOCUMENT_START_SCRIPT؛ لا يمكن تشغيل الحماية قبل سكربتات الصفحة.</string>
+    <string name="fp_coverage_title">التقنيات المدعومة فعلياً</string>
+    <string name="fp_vec_canvas_title">Canvas 2D</string>
+    <string name="fp_vec_canvas_desc">ضوضاء بكسل ثابتة لكل جلسة ونطاق في getImageData وtoDataURL وtoBlob (قياسي وصارم).</string>
+    <string name="fp_vec_webgl_title">WebGL</string>
+    <string name="fp_vec_webgl_desc">حماية مخرجات canvas المرسومة (قياسي وصارم)، وتمويه readPixels بصيغة RGBA (صارم فقط). لا يتم تزييف نصوص بطاقة الرسوميات.</string>
+    <string name="fp_vec_audio_title">AudioContext وOfflineAudioContext</string>
+    <string name="fp_vec_audio_desc">ضوضاء دقيقة لكل جلسة في قراءات الصوت غير الصامتة ومحلل التردد (قياسي وصارم).</string>
+    <string name="fp_vec_hardware_title">Navigator والعتاد</string>
+    <string name="fp_vec_hardware_desc">توحيد قيم hardwareConcurrency ‏(2) وdeviceMemory ‏(8) وإخفاء keyboard (قياسي وصارم).</string>
+    <string name="fp_vec_screen_title">الشاشة وأبعاد النافذة</string>
+    <string name="fp_vec_screen_desc">توحيد availTop/Left/Width/Height وcolorDepth/pixelDepth ‏(24) وأبعاد النافذة الخارجية (قياسي وصارم).</string>
+    <string name="fp_vec_battery_storage_title">البطارية والتخزين المؤقت</string>
+    <string name="fp_vec_battery_storage_desc">توحيد واجهة حالة البطارية وتحديد سعة webkitTemporaryStorage عند 4 غيغابايت (قياسي وصارم).</string>
+    <string name="fp_vec_rects_title">ClientRects (DOMRect) وTextMetrics</string>
+    <string name="fp_vec_rects_desc">تمويه كسري متسق من CanvasBlocker للقياسات غير الصحيحة (الوضع الصارم فقط).</string>
+    <string name="fp_unsupported_honest_note">غير محمي على Android WebView الافتراضي: بصمة الخطوط (Font) تتطلب تعديل Chromium C++، وحماية تسريب عنوان IP عبر WebRTC تتطلب سياسات Chromium غير متوفرة في WebView.</string>
+    <string name="fp_allowlist_title">قائمة استثناءات البصمة</string>
+    <string name="fp_allowlist_desc">تستثني الموقع من الحماية من البصمة فقط. تبقى طبقات CAMELO وBrave الأخرى فعالة.</string>
+    <string name="fp_allowlist_hint">أدخل اسم النطاق (مثال: example.com)</string>
+    <string name="fp_allowlist_add">إضافة</string>
+    <string name="fp_allowlist_add_current">استثناء الحالي: %1$s</string>
+    <string name="fp_allowlist_invalid">أدخل اسم نطاق صحيح (بدون مسافات أو مسارات أو *).</string>
+    <string name="fp_allowlist_empty">لا توجد مواقع مستثناة من الحماية من البصمة.</string>
+    <string name="fp_allowlist_remove_cd">إزالة %1$s من استثناءات البصمة</string>
+    <string name="fp_reset_defaults">استعادة افتراضيات البصمة</string>
+    <string name="fp_reset_desc">تعيد تعيين وضع البصمة (قياسي) وقائمة استثناءاتها فقط دون المساس بإعدادات CAMELO أو Brave.</string>
 </resources>

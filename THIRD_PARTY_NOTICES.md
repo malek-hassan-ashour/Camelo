@@ -247,3 +247,31 @@ Licence page: https://easylist.to/pages/licence.html
 upstream open-source `adblock-rust` library; CAMELO is not affiliated with or endorsed
 by Brave Software, Inc.
 
+---
+
+## Anti-Fingerprinting Protection (CAMELO Additional Layer)
+
+CAMELO reuses and adapts two proven open-source projects inside separate,
+license-segregated WebView document-start JavaScript assets under
+`app/src/main/assets/antifingerprint/`.
+
+### 1. DuckDuckGo `content-scope-scripts` (`released/26.3.0`)
+
+- **Repository:** https://github.com/duckduckgo/content-scope-scripts
+- **Pinned Branch / Commit:** `released/26.3.0` (`8990755a4a05b653add7325a82462ced660b0412`)
+- **License:** Apache License, Version 2.0 (Apache-2.0) — https://github.com/duckduckgo/content-scope-scripts/blob/8990755a4a05b653add7325a82462ced660b0412/LICENSE.md
+- **Bundled Asset:** `app/src/main/assets/antifingerprint/ddg_core_protections.js`
+- **Adapted Modules:** `fingerprinting-canvas.js`, `canvas.js`, `fingerprinting-audio.js`, `fingerprinting-hardware.js`, `fingerprinting-screen-size.js`, `fingerprinting-battery.js`, `fingerprinting-temporary-storage.js`, and `iterateDataKey`/`nextRandom` from `utils.js`.
+- **Modifications:** Consolidated into a self-contained document-start script without bundler dependencies; replaced `sjcl` HMAC-SHA256 with a minimal FIPS 180-4 SHA-256 + RFC 2104 HMAC helper and `seedrandom` with deterministic Mulberry32; added JSON config gating (`mode`, `sessionKey`, `allowlist`), STRICT-only WebGL `readPixels` perturbation reusing `modifyPixelData`, and `Function.prototype.toString` preservation.
+- **Copyright:** Copyright (c) 2010–2026 Duck Duck Go, Inc. (modifications Copyright (c) 2026 CAMELO Browser).
+
+### 2. `kkapsner/CanvasBlocker` (DOMRect & TextMetrics — Strict Mode Only)
+
+- **Repository:** https://github.com/kkapsner/CanvasBlocker
+- **Pinned Commit:** `c813333ba94a435d3c164b17320821531834285a`
+- **License:** Mozilla Public License Version 2.0 (MPL-2.0) — https://github.com/kkapsner/CanvasBlocker/blob/c813333ba94a435d3c164b17320821531834285a/LICENSE.txt
+- **Bundled Asset:** `app/src/main/assets/antifingerprint/canvasblocker_strict_rects.js` (kept strictly separate from Apache-2.0 files to preserve MPL-2.0 file-level copyleft).
+- **Adapted Modules:** `lib/modifiedDOMRectAPI.js` and `lib/modifiedTextMetricsAPI.js`.
+- **Scope:** Executed only when CAMELO Fingerprinting Protection is set to `STRICT` mode on non-allowlisted websites.
+
+

@@ -285,4 +285,47 @@
     <string name="brave_reset_defaults">Reset Brave Defaults</string>
     <string name="brave_reset_desc">Resets only the Brave layer settings, allowlist, and local counter. Original CAMELO settings stay untouched.</string>
     <string name="brave_limitations_note">Network request filtering only via Android WebView shouldInterceptRequest; cosmetic filters are not applied by this layer.</string>
+
+    <!-- Open-Source Anti-Fingerprinting Protection -->
+    <string name="fp_section_title">FINGERPRINTING PROTECTION</string>
+    <string name="fp_master_title">Anti-Fingerprinting</string>
+    <string name="fp_master_desc">Open-source document-start protections powered by DuckDuckGo content-scope-scripts (Apache-2.0) and CanvasBlocker (MPL-2.0).</string>
+    <string name="fp_status_standard">Standard</string>
+    <string name="fp_status_strict">Strict</string>
+    <string name="fp_status_disabled">Disabled</string>
+    <string name="fp_status_unsupported">Unsupported</string>
+    <string name="fp_mode_label">Protection Mode</string>
+    <string name="fp_mode_standard">Standard</string>
+    <string name="fp_mode_strict">Strict</string>
+    <string name="fp_mode_disabled">Disabled</string>
+    <string name="fp_mode_standard_desc">Balanced protection preserving site layout and compatibility using DuckDuckGo content-scope-scripts.</string>
+    <string name="fp_mode_strict_desc">Adds CanvasBlocker DOMRect/TextMetrics noise and WebGL readPixels perturbation. May affect subtle layout measurements on some sites.</string>
+    <string name="fp_mode_disabled_desc">Fingerprinting protection is turned off. Tracker blocking and Brave adblock-rust remain unaffected.</string>
+    <string name="fp_webview_unsupported_note">This Android WebView version does not support DOCUMENT_START_SCRIPT; protections cannot run before page scripts.</string>
+    <string name="fp_coverage_title">Supported Techniques</string>
+    <string name="fp_vec_canvas_title">Canvas 2D</string>
+    <string name="fp_vec_canvas_desc">Deterministic per-session/domain pixel noise on getImageData, toDataURL, and toBlob (Standard &amp; Strict).</string>
+    <string name="fp_vec_webgl_title">WebGL</string>
+    <string name="fp_vec_webgl_desc">Rasterized canvas output protection (Standard &amp; Strict); direct RGBA readPixels perturbation (Strict only). GPU vendor/renderer strings are not spoofed.</string>
+    <string name="fp_vec_audio_title">AudioContext &amp; OfflineAudioContext</string>
+    <string name="fp_vec_audio_desc">Subtle per-session noise on non-silent audio buffer and analyser reads (Standard &amp; Strict).</string>
+    <string name="fp_vec_hardware_title">Navigator &amp; Hardware</string>
+    <string name="fp_vec_hardware_desc">Normalizes hardwareConcurrency (2), deviceMemory (8), and keyboard layout exposure (Standard &amp; Strict).</string>
+    <string name="fp_vec_screen_title">Screen &amp; Window Geometry</string>
+    <string name="fp_vec_screen_desc">Normalizes availTop/Left/Width/Height, colorDepth/pixelDepth (24), and window outer bounds (Standard &amp; Strict).</string>
+    <string name="fp_vec_battery_storage_title">Battery &amp; Temporary Storage</string>
+    <string name="fp_vec_battery_storage_desc">Normalizes Battery Status API and caps webkitTemporaryStorage quota reporting at 4 GiB (Standard &amp; Strict).</string>
+    <string name="fp_vec_rects_title">ClientRects (DOMRect) &amp; TextMetrics</string>
+    <string name="fp_vec_rects_desc">Consistent sub-pixel noise from CanvasBlocker on fractional coordinates (Strict mode only).</string>
+    <string name="fp_unsupported_honest_note">Not protected on stock Android WebView: Font Fingerprinting (requires Chromium C++ changes) and WebRTC IP Leak protection (requires Chromium proxy/mDNS policy flags not exposed by WebView).</string>
+    <string name="fp_allowlist_title">Fingerprinting Allowlist</string>
+    <string name="fp_allowlist_desc">Exempts a website from fingerprinting protection only. Other CAMELO and Brave layers stay active.</string>
+    <string name="fp_allowlist_hint">Enter hostname (e.g. example.com)</string>
+    <string name="fp_allowlist_add">Add</string>
+    <string name="fp_allowlist_add_current">Allow current: %1$s</string>
+    <string name="fp_allowlist_invalid">Enter a valid domain name (no spaces, paths, or wildcards).</string>
+    <string name="fp_allowlist_empty">No sites exempted from fingerprinting protection.</string>
+    <string name="fp_allowlist_remove_cd">Remove %1$s from fingerprinting allowlist</string>
+    <string name="fp_reset_defaults">Reset Fingerprinting Defaults</string>
+    <string name="fp_reset_desc">Resets only fingerprinting mode (Standard) and allowlist. Original CAMELO and Brave settings stay untouched.</string>
 </resources>

@@ -51,6 +51,8 @@ import com.camelo.browser.data.local.BlockedTrackerLogEntity
 import com.camelo.browser.data.preferences.PrivacySettings
 import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
 import com.camelo.browser.privacy.brave.BraveRuntimeState
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
+import com.camelo.browser.privacy.fingerprint.FingerprintingRuntimeState
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.components.ProtectionStatusBadge
@@ -86,6 +88,13 @@ fun PrivacyCenterScreen(
     onAddCurrentSiteToBraveAllowlist: () -> Unit = {},
     onRemoveBraveAllowlistHost: (String) -> Unit = {},
     onResetBraveDefaults: () -> Unit = {},
+    fpState: FingerprintingRuntimeState = FingerprintingRuntimeState(),
+    onSetFingerprintingMode: (FingerprintingProtectionMode) -> Unit = {},
+    onSetFingerprintingEnabled: (Boolean) -> Unit = {},
+    onAddFingerprintingAllowlistHost: (String) -> Boolean = { false },
+    onAddCurrentSiteToFingerprintingAllowlist: () -> Unit = {},
+    onRemoveFingerprintingAllowlistHost: (String) -> Unit = {},
+    onResetFingerprintingDefaults: () -> Unit = {},
 ) {
     val ytEnabled = !disabledUntilRelaunch && settings.youtubeAdBlockingSetting != YouTubeAdBlockingSetting.USER_DISABLED
     val activeShieldCount = listOf(
@@ -315,6 +324,20 @@ fun PrivacyCenterScreen(
                     onAddCurrentSiteToAllowlist = onAddCurrentSiteToBraveAllowlist,
                     onRemoveAllowlistHost = onRemoveBraveAllowlistHost,
                     onResetBraveDefaults = onResetBraveDefaults,
+                )
+            }
+
+            item {
+                FingerprintingPrivacySection(
+                    settings = settings,
+                    fpState = fpState,
+                    activeSiteHost = activeSiteHost,
+                    onSetMode = onSetFingerprintingMode,
+                    onSetEnabled = onSetFingerprintingEnabled,
+                    onAddAllowlistHost = onAddFingerprintingAllowlistHost,
+                    onAddCurrentSiteToAllowlist = onAddCurrentSiteToFingerprintingAllowlist,
+                    onRemoveAllowlistHost = onRemoveFingerprintingAllowlistHost,
+                    onResetDefaults = onResetFingerprintingDefaults,
                 )
             }
 

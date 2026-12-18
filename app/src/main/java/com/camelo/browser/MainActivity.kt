@@ -242,6 +242,13 @@ class MainActivity : ComponentActivity() {
                                 onAddCurrentSiteToBraveAllowlist = viewModel::addCurrentSiteToBraveAllowlist,
                                 onRemoveBraveAllowlistHost = viewModel::removeBraveAllowlistHost,
                                 onResetBraveDefaults = viewModel::resetBraveDefaults,
+                                fpState = uiState.fingerprintingRuntimeState,
+                                onSetFingerprintingMode = viewModel::setFingerprintingProtectionMode,
+                                onSetFingerprintingEnabled = viewModel::setFingerprintingProtectionEnabled,
+                                onAddFingerprintingAllowlistHost = viewModel::addFingerprintingAllowlistHost,
+                                onAddCurrentSiteToFingerprintingAllowlist = viewModel::addCurrentSiteToFingerprintingAllowlist,
+                                onRemoveFingerprintingAllowlistHost = viewModel::removeFingerprintingAllowlistHost,
+                                onResetFingerprintingDefaults = viewModel::resetFingerprintingDefaults,
                             )
                         }
 

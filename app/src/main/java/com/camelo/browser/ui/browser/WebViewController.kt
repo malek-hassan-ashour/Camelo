@@ -21,6 +21,8 @@ import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.privacy.YouTubeAdAndSegmentScripts
 import com.camelo.browser.privacy.brave.BraveAdblockEngine
 import com.camelo.browser.privacy.brave.BraveAllowlistValidator
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionManager
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
 import java.io.ByteArrayInputStream
 
 interface WebViewEventListener {
@@ -56,12 +58,15 @@ data class PrivacyRuntimeSnapshot(
     val braveAdBlockingEnabled: Boolean = false,
     val braveAllowlist: Set<String> = emptySet(),
     val braveShouldBlock: (reqUrl: String, docUrl: String, requestType: String, method: String) -> Boolean = { _, _, _, _ -> false },
+    val fingerprintingMode: FingerprintingProtectionMode = FingerprintingProtectionMode.STANDARD,
+    val fingerprintingAllowlist: Set<String> = emptySet(),
 )
 
 class WebViewRegistry(
     private val context: Context,
     private val listener: WebViewEventListener,
     private val snapshotProvider: () -> PrivacyRuntimeSnapshot,
+    private val fingerprintingManager: FingerprintingProtectionManager? = null,
 ) {
     private val webViews = mutableMapOf<String, WebView>()
     private val incognitoTabIds = mutableSetOf<String>()
@@ -102,8 +107,19 @@ class WebViewRegistry(
         webViews.values.forEach { it.settings.textZoom = percent }
     }
 
+    fun applyFingerprintingConfigToAll(
+        mode: FingerprintingProtectionMode,
+        allowlist: Set<String>,
+    ) {
+        val manager = fingerprintingManager ?: return
+        webViews.forEach { (tabId, webView) ->
+            manager.attachOrUpdateWebView(tabId, webView, mode, allowlist)
+        }
+    }
+
     fun destroyTab(tabId: String) {
         currentDocUrls.remove(tabId)
+        fingerprintingManager?.cleanupTab(tabId)
         val wasIncognito = incognitoTabIds.remove(tabId)
         webViews.remove(tabId)?.let { webView ->
             runCatching {
@@ -125,6 +141,7 @@ class WebViewRegistry(
     fun destroyAll() {
         val ids = webViews.keys.toList()
         ids.forEach { destroyTab(it) }
+        fingerprintingManager?.cleanupAll()
     }
 
     fun clearBrowserDataPreservingFireproof(fireproofDomains: Set<String>) {
@@ -212,6 +229,13 @@ class WebViewRegistry(
                 CookieManager.getInstance().setAcceptCookie(!isIncognito)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
             }
+
+            fingerprintingManager?.attachOrUpdateWebView(
+                tabId = tabId,
+                webView = this,
+                mode = snapshot.fingerprintingMode,
+                allowlist = snapshot.fingerprintingAllowlist,
+            )
 
             setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
                 listener.onDownloadRequested(

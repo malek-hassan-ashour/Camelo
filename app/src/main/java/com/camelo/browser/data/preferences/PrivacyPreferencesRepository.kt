@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.camelo.browser.privacy.brave.BraveAllowlistValidator
+import com.camelo.browser.privacy.fingerprint.FingerprintingAllowlist
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
 import com.camelo.browser.ui.theme.AppThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +94,8 @@ data class PrivacySettings(
     val braveBlockedCount: Int = 0,
     val braveLastFilterUpdateAt: Long = 0L,
     val braveLastFilterError: String = "",
+    val fingerprintingProtectionMode: FingerprintingProtectionMode = FingerprintingProtectionMode.STANDARD,
+    val fingerprintingAllowlist: Set<String> = emptySet(),
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -148,6 +152,13 @@ class PrivacyPreferencesRepository(private val context: Context) {
             braveBlockedCount = prefs[KEY_BRAVE_BLOCKED_COUNT] ?: 0,
             braveLastFilterUpdateAt = prefs[KEY_BRAVE_LAST_UPDATE_AT]?.toLongOrNull() ?: 0L,
             braveLastFilterError = prefs[KEY_BRAVE_LAST_ERROR] ?: "",
+            fingerprintingProtectionMode = prefs[KEY_FP_MODE]?.let {
+                runCatching { FingerprintingProtectionMode.valueOf(it) }.getOrNull()
+            } ?: FingerprintingProtectionMode.STANDARD,
+            fingerprintingAllowlist = prefs[KEY_FP_ALLOWLIST]
+                ?.mapNotNull { FingerprintingAllowlist.normalizeHost(it) }
+                ?.toSet()
+                ?: emptySet(),
         )
     }
 
@@ -310,6 +321,34 @@ class PrivacyPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setFingerprintingProtectionMode(mode: FingerprintingProtectionMode) {
+        dataStore.edit { it[KEY_FP_MODE] = mode.name }
+    }
+
+    suspend fun addFingerprintingAllowlistHost(rawHost: String): String? {
+        val normalized = FingerprintingAllowlist.normalizeHost(rawHost) ?: return null
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_FP_ALLOWLIST] ?: emptySet()
+            prefs[KEY_FP_ALLOWLIST] = current + normalized
+        }
+        return normalized
+    }
+
+    suspend fun removeFingerprintingAllowlistHost(host: String) {
+        val normalized = FingerprintingAllowlist.normalizeHost(host) ?: host.lowercase()
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_FP_ALLOWLIST] ?: emptySet()
+            prefs[KEY_FP_ALLOWLIST] = current - normalized
+        }
+    }
+
+    suspend fun resetFingerprintingDefaults() {
+        dataStore.edit { prefs ->
+            prefs.remove(KEY_FP_MODE)
+            prefs.remove(KEY_FP_ALLOWLIST)
+        }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -342,5 +381,7 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_BRAVE_BLOCKED_COUNT = intPreferencesKey("brave_blocked_count")
         private val KEY_BRAVE_LAST_UPDATE_AT = stringPreferencesKey("brave_last_filter_update_at")
         private val KEY_BRAVE_LAST_ERROR = stringPreferencesKey("brave_last_filter_error")
+        private val KEY_FP_MODE = stringPreferencesKey("fp_protection_mode")
+        private val KEY_FP_ALLOWLIST = stringSetPreferencesKey("fp_allowlist_hosts")
     }
 }

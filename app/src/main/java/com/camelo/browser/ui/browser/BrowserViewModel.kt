@@ -25,6 +25,9 @@ import com.camelo.browser.data.updates.ReleaseCheckStatus
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.privacy.brave.BraveRuntimeState
+import com.camelo.browser.privacy.fingerprint.FingerprintingAllowlist
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
+import com.camelo.browser.privacy.fingerprint.FingerprintingRuntimeState
 import com.camelo.browser.ui.theme.AppThemeMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +69,7 @@ data class BrowserUiState(
     val newsFeed: NewsFeedState = NewsFeedState(),
     val releaseStatus: ReleaseCheckStatus = ReleaseCheckStatus.Idle,
     val braveRuntimeState: BraveRuntimeState = BraveRuntimeState(),
+    val fingerprintingRuntimeState: FingerprintingRuntimeState = FingerprintingRuntimeState(),
 ) {
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
@@ -86,6 +90,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val releaseManager = container.releaseManager
     private val braveEngine = container.braveAdblockEngine
     private val braveFilterManager = container.braveFilterListManager
+    private val fingerprintingManager = container.fingerprintingManager
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val initialTabId = UUID.randomUUID().toString()
@@ -148,8 +153,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 braveShouldBlock = { reqUrl, docUrl, requestType, method ->
                     braveEngine.shouldBlock(reqUrl, docUrl, requestType, method)
                 },
+                fingerprintingMode = s.fingerprintingProtectionMode,
+                fingerprintingAllowlist = s.fingerprintingAllowlist,
             )
         },
+        fingerprintingManager = fingerprintingManager,
     )
 
     private val dataFlow = combine(
@@ -215,8 +223,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _newsFeed,
         _releaseStatus,
         braveEngine.runtimeState,
-    ) { previews, news, release, braveState ->
-        LiveFeedBundle(previews, news, release, braveState)
+        fingerprintingManager.runtimeState,
+    ) { previews, news, release, braveState, fpState ->
+        LiveFeedBundle(previews, news, release, braveState, fpState)
     }
 
     val uiState: StateFlow<BrowserUiState> = combine(
@@ -259,6 +268,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             newsFeed = liveFeed.newsFeed,
             releaseStatus = liveFeed.releaseStatus,
             braveRuntimeState = liveFeed.braveRuntimeState,
+            fingerprintingRuntimeState = liveFeed.fingerprintingRuntimeState,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -995,6 +1005,77 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // Independent Anti-Fingerprinting Layer Controls
+    fun setFingerprintingProtectionMode(mode: FingerprintingProtectionMode) {
+        viewModelScope.launch {
+            prefs.setFingerprintingProtectionMode(mode)
+            val current = prefs.settingsFlow.first()
+            webViewRegistry.applyFingerprintingConfigToAll(mode, current.fingerprintingAllowlist)
+            reloadActiveWebTabIfOpen()
+        }
+    }
+
+    fun setFingerprintingProtectionEnabled(enabled: Boolean) {
+        val targetMode = if (enabled) {
+            FingerprintingProtectionMode.STANDARD
+        } else {
+            FingerprintingProtectionMode.DISABLED
+        }
+        setFingerprintingProtectionMode(targetMode)
+    }
+
+    fun addFingerprintingAllowlistHost(rawHost: String): Boolean {
+        val normalized = FingerprintingAllowlist.normalizeHost(rawHost) ?: return false
+        viewModelScope.launch {
+            prefs.addFingerprintingAllowlistHost(normalized)
+            val current = prefs.settingsFlow.first()
+            webViewRegistry.applyFingerprintingConfigToAll(
+                current.fingerprintingProtectionMode,
+                current.fingerprintingAllowlist,
+            )
+            reloadActiveWebTabIfOpen()
+            showSnackbar("Allowed $normalized in Fingerprinting Protection only")
+        }
+        return true
+    }
+
+    fun addCurrentSiteToFingerprintingAllowlist() {
+        val host = uiState.value.activeTab?.displayHost ?: return
+        if (addFingerprintingAllowlistHost(host)) return
+        showSnackbar("No valid website open to allowlist")
+    }
+
+    fun removeFingerprintingAllowlistHost(host: String) {
+        viewModelScope.launch {
+            prefs.removeFingerprintingAllowlistHost(host)
+            val current = prefs.settingsFlow.first()
+            webViewRegistry.applyFingerprintingConfigToAll(
+                current.fingerprintingProtectionMode,
+                current.fingerprintingAllowlist,
+            )
+            reloadActiveWebTabIfOpen()
+        }
+    }
+
+    fun resetFingerprintingDefaults() {
+        viewModelScope.launch {
+            prefs.resetFingerprintingDefaults()
+            webViewRegistry.applyFingerprintingConfigToAll(
+                FingerprintingProtectionMode.STANDARD,
+                emptySet(),
+            )
+            reloadActiveWebTabIfOpen()
+            showSnackbar("Fingerprinting Protection defaults restored")
+        }
+    }
+
+    private fun reloadActiveWebTabIfOpen() {
+        val active = uiState.value.activeTab ?: return
+        if (!active.isNewTabPage) {
+            webViewRegistry.getIfExists(active.id)?.reload()
+        }
+    }
+
     // Smart Personalized News Feed
     fun setSmartNewsMode(enabled: Boolean) {
         viewModelScope.launch {
@@ -1354,5 +1435,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val newsFeed: NewsFeedState,
         val releaseStatus: ReleaseCheckStatus,
         val braveRuntimeState: BraveRuntimeState,
+        val fingerprintingRuntimeState: FingerprintingRuntimeState,
     )
 }

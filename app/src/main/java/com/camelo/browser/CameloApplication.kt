@@ -10,6 +10,7 @@ import com.camelo.browser.data.updates.GitHubReleaseManager
 import com.camelo.browser.privacy.AdClickAttributionManager
 import com.camelo.browser.privacy.brave.BraveAdblockEngine
 import com.camelo.browser.privacy.brave.BraveFilterListManager
+import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionManager
 
 class AppContainer(application: Application) {
     val database: CameloDatabase = CameloDatabase.getInstance(application)
@@ -21,6 +22,7 @@ class AppContainer(application: Application) {
     val releaseManager: GitHubReleaseManager = GitHubReleaseManager(application)
     val braveAdblockEngine: BraveAdblockEngine = BraveAdblockEngine()
     val braveFilterListManager: BraveFilterListManager = BraveFilterListManager(application, braveAdblockEngine)
+    val fingerprintingManager: FingerprintingProtectionManager = FingerprintingProtectionManager(application)
 }
 
 class CameloApplication : Application() {
