@@ -5,6 +5,54 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Release signing comes from environment variables or an untracked keystore.properties
+// at the repo root. Nothing secret is ever committed, and debug builds use the
+// Android Gradle plugin's own debug keystore, so a clean clone builds with no setup.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = java.util.Properties().apply {
+    if (keystorePropertiesFile.isFile) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingValue(envName: String, propertyName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseKeystorePath = signingValue("CAMELO_KEYSTORE_PATH", "storeFile")
+val releaseKeystorePassword = signingValue("CAMELO_KEYSTORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingValue("CAMELO_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingValue("CAMELO_KEY_PASSWORD", "keyPassword")
+val releaseSigningReady = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it != null }
+
+val releaseBuildRequested = gradle.startParameter.taskNames.any { requested ->
+    val task = requested.substringAfterLast(':').lowercase()
+    task.contains("release") || task.startsWith("bundle")
+}
+
+if (releaseBuildRequested && !releaseSigningReady) {
+    throw GradleException(
+        """
+        Release signing is not configured, so this release build cannot be signed.
+
+        Set these as environment variables, or as entries in ${keystorePropertiesFile.path}
+        (that file is gitignored - never commit a keystore or a password):
+
+          storeFile      or  CAMELO_KEYSTORE_PATH       absolute path to your .jks / .keystore
+          storePassword  or  CAMELO_KEYSTORE_PASSWORD
+          keyAlias       or  CAMELO_KEY_ALIAS
+          keyPassword    or  CAMELO_KEY_PASSWORD
+
+        Debug builds need none of this: ./gradlew assembleDebug works on a clean clone.
+        """.trimIndent(),
+    )
+}
+
 android {
     namespace = "com.camelo.browser"
     compileSdk = 36
@@ -20,27 +68,25 @@ android {
     }
 
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-        create("release") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed with the Android Gradle plugin's default debug keystore.
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
