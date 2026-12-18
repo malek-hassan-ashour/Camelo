@@ -1,0 +1,23 @@
+[package]
+name = "camelo_adblock_jni"
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+description = "Minimal JNI bridge around brave/adblock-rust v0.13.7 for CAMELO Android Browser."
+
+[lib]
+name = "camelo_adblock"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned to exact verified brave/adblock-rust tag v0.13.7 (commit fe960fbf5485b9f266e5a7f64973aadbd430c60c).
+# `single-thread` is intentionally excluded so `Engine` is `Send + Sync` across WebView interception threads.
+adblock = { version = "=0.13.7", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+jni = { version = "=0.21.1", default-features = false }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "unwind"

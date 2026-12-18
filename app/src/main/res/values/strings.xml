@@ -255,4 +255,34 @@
     <string name="settings_hero_subtitle">Minimalist open-source privacy browser built with Jetpack Compose</string>
     <string name="settings_smart_news_title">Smart Personalized News</string>
     <string name="settings_smart_news_subtitle">Curate Discover Stories from topics you browse most</string>
+
+    <!-- Brave adblock-rust Additional Engine -->
+    <string name="brave_section_title">BRAVE ADBLOCK-RUST ENGINE</string>
+    <string name="brave_master_title">Brave Ad Blocking</string>
+    <string name="brave_master_desc">Additional native Rust content-blocking layer (adblock-rust 0.13.7). Original CAMELO/DuckDuckGo tracker and YouTube protection remains active independently.</string>
+    <string name="brave_status_ready">Active</string>
+    <string name="brave_status_loading">Loading…</string>
+    <string name="brave_status_idle">Standby</string>
+    <string name="brave_status_unavailable">Unavailable</string>
+    <string name="brave_status_failed">Load failed</string>
+    <string name="brave_stats_title">Brave Layer Statistics</string>
+    <string name="brave_stats_blocked_desc">Requests blocked exclusively by Brave (local only, never double-counted)</string>
+    <string name="brave_lists_title">Filter Lists</string>
+    <string name="brave_easylist_desc">Advertising filters • GPLv3+ / CC BY-SA 3.0+</string>
+    <string name="brave_easyprivacy_desc">Tracking filters • GPLv3+ / CC BY-SA 3.0+</string>
+    <string name="brave_update_now">Update Lists</string>
+    <string name="brave_updating">Updating…</string>
+    <string name="brave_last_updated">Last updated: %1$s</string>
+    <string name="brave_never_updated">Not updated yet (offline safe)</string>
+    <string name="brave_allowlist_title">Brave Website Allowlist</string>
+    <string name="brave_allowlist_desc">Exempts a website from the Brave layer only. Original CAMELO tracker protection stays active.</string>
+    <string name="brave_allowlist_hint">Enter hostname (e.g. example.com)</string>
+    <string name="brave_allowlist_add">Add</string>
+    <string name="brave_allowlist_add_current">Allow current: %1$s</string>
+    <string name="brave_allowlist_invalid">Enter a valid domain name (no spaces, paths, or wildcards).</string>
+    <string name="brave_allowlist_empty">No sites exempted from the Brave layer.</string>
+    <string name="brave_allowlist_remove_cd">Remove %1$s from Brave allowlist</string>
+    <string name="brave_reset_defaults">Reset Brave Defaults</string>
+    <string name="brave_reset_desc">Resets only the Brave layer settings, allowlist, and local counter. Original CAMELO settings stay untouched.</string>
+    <string name="brave_limitations_note">Network request filtering only via Android WebView shouldInterceptRequest; cosmetic filters are not applied by this layer.</string>
 </resources>

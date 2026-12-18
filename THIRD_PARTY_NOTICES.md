@@ -213,3 +213,37 @@ The names "Mozilla", "Firefox", "Bergamot", and "Google" are trademarks of their
 respective owners and are used here only to describe the provenance of the
 components above. `translate-kit` is not a product of, and is not endorsed by,
 Mozilla or Google. See [`NOTICE`](https://github.com/duckduckgo/translate-kit/blob/v0.4.0/NOTICE).
+
+---
+
+## Brave adblock-rust 0.13.7 (CAMELO Additional Content-Blocking Layer)
+
+CAMELO integrates the official **Brave `adblock-rust`** engine through a minimal
+project-owned Rust JNI bridge (`native/camelo_adblock_jni/`, compiled to
+`libcamelo_adblock.so`).
+
+- **Repository:** https://github.com/brave/adblock-rust
+- **Pinned Tag:** `v0.13.7`
+- **Pinned Commit:** `fe960fbf5485b9f266e5a7f64973aadbd430c60c`
+- **Crate:** `adblock = "=0.13.7"` (features: `embedded-domain-resolver`, `full-regex-handling`; `single-thread` disabled for `Send + Sync`)
+- **License:** Mozilla Public License Version 2.0 (MPL-2.0) — https://github.com/brave/adblock-rust/blob/v0.13.7/LICENSE
+- **Source & Modifications:** `adblock-rust` source is unmodified and consumed directly from crates.io via `native/camelo_adblock_jni/Cargo.toml`. The project-owned JNI wrapper (`native/camelo_adblock_jni/src/lib.rs`) is also licensed under MPL-2.0.
+- **Bridge Dependency:** `jni = "=0.21.1"` (dual-licensed MIT OR Apache-2.0 — https://github.com/jni-rs/jni-rs)
+
+### Runtime Filter Lists (Downloaded Over HTTPS — Not Statically Bundled)
+
+CAMELO does not redistribute or modify EasyList or EasyPrivacy files inside the APK.
+When the Brave layer is enabled, the browser downloads them directly over HTTPS from
+their official source and validates them before local activation:
+
+| List | Official URL | Format | License | Attribution |
+|------|--------------|--------|---------|-------------|
+| **EasyList** | `https://easylist.to/easylist/easylist.txt` | Adblock Plus 2.0 | GPLv3+ / CC BY-SA 3.0+ | The EasyList authors (https://easylist.to/) |
+| **EasyPrivacy** | `https://easylist.to/easylist/easyprivacy.txt` | Adblock Plus 1.1 | GPLv3+ / CC BY-SA 3.0+ | The EasyList authors (https://easylist.to/) |
+
+Licence page: https://easylist.to/pages/licence.html
+
+"Brave" is a trademark of Brave Software, Inc. Used here strictly to identify the
+upstream open-source `adblock-rust` library; CAMELO is not affiliated with or endorsed
+by Brave Software, Inc.
+

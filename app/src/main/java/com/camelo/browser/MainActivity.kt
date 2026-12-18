@@ -232,6 +232,16 @@ class MainActivity : ComponentActivity() {
                                 onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
                                 onOpenMenu = { showGlobalMenu = true },
                                 onOpenAdBlockingSettings = { navigateSingleTop(AdBlockingSettingsRoute) },
+                                braveState = uiState.braveRuntimeState,
+                                activeSiteHost = uiState.activeTab?.takeIf { !it.isNewTabPage }?.displayHost,
+                                onSetBraveEnabled = viewModel::setBraveAdBlocking,
+                                onSetBraveEasyListEnabled = viewModel::setBraveEasyListEnabled,
+                                onSetBraveEasyPrivacyEnabled = viewModel::setBraveEasyPrivacyEnabled,
+                                onUpdateBraveListsNow = viewModel::updateBraveFilterListsNow,
+                                onAddBraveAllowlistHost = viewModel::addBraveAllowlistHost,
+                                onAddCurrentSiteToBraveAllowlist = viewModel::addCurrentSiteToBraveAllowlist,
+                                onRemoveBraveAllowlistHost = viewModel::removeBraveAllowlistHost,
+                                onResetBraveDefaults = viewModel::resetBraveDefaults,
                             )
                         }
 

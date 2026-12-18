@@ -8,6 +8,8 @@ import com.camelo.browser.data.news.NewsRepository
 import com.camelo.browser.data.preferences.PrivacyPreferencesRepository
 import com.camelo.browser.data.updates.GitHubReleaseManager
 import com.camelo.browser.privacy.AdClickAttributionManager
+import com.camelo.browser.privacy.brave.BraveAdblockEngine
+import com.camelo.browser.privacy.brave.BraveFilterListManager
 
 class AppContainer(application: Application) {
     val database: CameloDatabase = CameloDatabase.getInstance(application)
@@ -17,6 +19,8 @@ class AppContainer(application: Application) {
     val downloadController: DownloadController = DownloadController(application, repository)
     val newsRepository: NewsRepository = NewsRepository()
     val releaseManager: GitHubReleaseManager = GitHubReleaseManager(application)
+    val braveAdblockEngine: BraveAdblockEngine = BraveAdblockEngine()
+    val braveFilterListManager: BraveFilterListManager = BraveFilterListManager(application, braveAdblockEngine)
 }
 
 class CameloApplication : Application() {

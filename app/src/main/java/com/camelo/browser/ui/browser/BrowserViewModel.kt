@@ -24,6 +24,7 @@ import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
 import com.camelo.browser.data.updates.ReleaseCheckStatus
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
+import com.camelo.browser.privacy.brave.BraveRuntimeState
 import com.camelo.browser.ui.theme.AppThemeMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,7 @@ data class BrowserUiState(
     val tabPreviews: Map<String, ImageBitmap> = emptyMap(),
     val newsFeed: NewsFeedState = NewsFeedState(),
     val releaseStatus: ReleaseCheckStatus = ReleaseCheckStatus.Idle,
+    val braveRuntimeState: BraveRuntimeState = BraveRuntimeState(),
 ) {
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
@@ -82,6 +84,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val downloadController = container.downloadController
     private val newsRepository = container.newsRepository
     private val releaseManager = container.releaseManager
+    private val braveEngine = container.braveAdblockEngine
+    private val braveFilterManager = container.braveFilterListManager
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val initialTabId = UUID.randomUUID().toString()
@@ -138,6 +142,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 },
                 onDetectAdDomain = { url ->
                     if (s.adClickAttributionEnabled) adClickManager.detectAdDomain(url)
+                },
+                braveAdBlockingEnabled = s.braveAdBlockingEnabled,
+                braveAllowlist = s.braveAllowlist,
+                braveShouldBlock = { reqUrl, docUrl, requestType, method ->
+                    braveEngine.shouldBlock(reqUrl, docUrl, requestType, method)
                 },
             )
         },
@@ -205,8 +214,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _tabPreviews,
         _newsFeed,
         _releaseStatus,
-    ) { previews, news, release ->
-        LiveFeedBundle(previews, news, release)
+        braveEngine.runtimeState,
+    ) { previews, news, release, braveState ->
+        LiveFeedBundle(previews, news, release, braveState)
     }
 
     val uiState: StateFlow<BrowserUiState> = combine(
@@ -248,6 +258,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             tabPreviews = liveFeed.tabPreviews,
             newsFeed = liveFeed.newsFeed,
             releaseStatus = liveFeed.releaseStatus,
+            braveRuntimeState = liveFeed.braveRuntimeState,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -264,6 +275,34 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             val initialSettings = prefs.settingsFlow.first()
             if (initialSettings.releaseNotificationsEnabled) {
                 releaseManager.schedulePeriodicChecks(true)
+            }
+            if (initialSettings.braveAdBlockingEnabled) {
+                launch {
+                    braveFilterManager.loadCachedEngine(
+                        easyListEnabled = initialSettings.braveEasyListEnabled,
+                        easyPrivacyEnabled = initialSettings.braveEasyPrivacyEnabled,
+                    )
+                    braveFilterManager.schedulePeriodicUpdates(true)
+                    val stale = initialSettings.braveLastFilterUpdateAt == 0L ||
+                        !braveFilterManager.hasCachedLists(
+                            initialSettings.braveEasyListEnabled,
+                            initialSettings.braveEasyPrivacyEnabled,
+                        )
+                    if (stale) {
+                        val update = braveFilterManager.updateLists(
+                            easyListEnabled = initialSettings.braveEasyListEnabled,
+                            easyPrivacyEnabled = initialSettings.braveEasyPrivacyEnabled,
+                            forceNetwork = false,
+                            lastUpdateAtMs = initialSettings.braveLastFilterUpdateAt,
+                        )
+                        prefs.setBraveFilterUpdateStatus(
+                            updatedAtMs = update.updatedAtMs ?: initialSettings.braveLastFilterUpdateAt,
+                            error = update.errorMessage.orEmpty(),
+                        )
+                    }
+                }
+            } else {
+                braveFilterManager.schedulePeriodicUpdates(false)
             }
             refreshNewsFeed()
         }
@@ -844,6 +883,118 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.clearTrackerLogs() }
     }
 
+    // Independent Brave adblock-rust Layer Controls
+    fun setBraveAdBlocking(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setBraveAdBlockingEnabled(enabled)
+            braveFilterManager.schedulePeriodicUpdates(enabled)
+            val current = prefs.settingsFlow.first()
+            if (enabled) {
+                val loaded = braveFilterManager.loadCachedEngine(
+                    easyListEnabled = current.braveEasyListEnabled,
+                    easyPrivacyEnabled = current.braveEasyPrivacyEnabled,
+                )
+                if (!loaded) {
+                    val update = braveFilterManager.updateLists(
+                        easyListEnabled = current.braveEasyListEnabled,
+                        easyPrivacyEnabled = current.braveEasyPrivacyEnabled,
+                        forceNetwork = false,
+                        lastUpdateAtMs = current.braveLastFilterUpdateAt,
+                    )
+                    prefs.setBraveFilterUpdateStatus(
+                        updatedAtMs = update.updatedAtMs ?: current.braveLastFilterUpdateAt,
+                        error = update.errorMessage.orEmpty(),
+                    )
+                }
+            } else {
+                braveEngine.shutdown()
+            }
+        }
+    }
+
+    fun setBraveEasyListEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setBraveEasyListEnabled(enabled)
+            val current = prefs.settingsFlow.first()
+            if (current.braveAdBlockingEnabled) {
+                val loaded = braveFilterManager.loadCachedEngine(
+                    easyListEnabled = enabled,
+                    easyPrivacyEnabled = current.braveEasyPrivacyEnabled,
+                )
+                if (enabled && !loaded) {
+                    updateBraveFilterListsNow()
+                }
+            }
+        }
+    }
+
+    fun setBraveEasyPrivacyEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setBraveEasyPrivacyEnabled(enabled)
+            val current = prefs.settingsFlow.first()
+            if (current.braveAdBlockingEnabled) {
+                val loaded = braveFilterManager.loadCachedEngine(
+                    easyListEnabled = current.braveEasyListEnabled,
+                    easyPrivacyEnabled = enabled,
+                )
+                if (enabled && !loaded) {
+                    updateBraveFilterListsNow()
+                }
+            }
+        }
+    }
+
+    fun updateBraveFilterListsNow() {
+        viewModelScope.launch {
+            val current = prefs.settingsFlow.first()
+            val update = braveFilterManager.updateLists(
+                easyListEnabled = current.braveEasyListEnabled,
+                easyPrivacyEnabled = current.braveEasyPrivacyEnabled,
+                forceNetwork = true,
+                lastUpdateAtMs = current.braveLastFilterUpdateAt,
+            )
+            prefs.setBraveFilterUpdateStatus(
+                updatedAtMs = update.updatedAtMs ?: current.braveLastFilterUpdateAt,
+                error = update.errorMessage.orEmpty(),
+            )
+            showSnackbar(
+                if (update.succeeded) "Brave filter lists updated"
+                else "Filter list update failed; previous valid lists kept",
+            )
+        }
+    }
+
+    fun addBraveAllowlistHost(rawHost: String): Boolean {
+        val normalized = com.camelo.browser.privacy.brave.BraveAllowlistValidator.normalizeHost(rawHost) ?: return false
+        viewModelScope.launch {
+            prefs.addBraveAllowlistHost(normalized)
+            showSnackbar("Allowed $normalized in Brave layer only")
+        }
+        return true
+    }
+
+    fun addCurrentSiteToBraveAllowlist() {
+        val host = uiState.value.activeTab?.displayHost ?: return
+        if (addBraveAllowlistHost(host)) return
+        showSnackbar("No valid website open to allowlist")
+    }
+
+    fun removeBraveAllowlistHost(host: String) {
+        viewModelScope.launch { prefs.removeBraveAllowlistHost(host) }
+    }
+
+    fun resetBraveDefaults() {
+        viewModelScope.launch {
+            prefs.resetBraveDefaults()
+            braveFilterManager.schedulePeriodicUpdates(true)
+            braveFilterManager.loadCachedEngine(
+                easyListEnabled = true,
+                easyPrivacyEnabled = true,
+            )
+            showSnackbar("Brave layer defaults restored")
+        }
+    }
+
     // Smart Personalized News Feed
     fun setSmartNewsMode(enabled: Boolean) {
         viewModelScope.launch {
@@ -1068,6 +1219,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    override fun onBraveBlocked(tabId: String) {
+        viewModelScope.launch {
+            prefs.incrementBraveBlockedCount()
+        }
+    }
+
     override fun onShouldOverrideUrl(tabId: String, url: String): Boolean {
         val settings = latestSettings.value
         if (url.startsWith("camelo://player/", ignoreCase = true) ||
@@ -1154,6 +1311,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             webViewRegistry.clearBrowserDataPreservingFireproof(uiState.value.fireproofDomains)
         }
         webViewRegistry.destroyAll()
+        braveEngine.shutdown()
         super.onCleared()
     }
 
@@ -1195,5 +1353,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val tabPreviews: Map<String, ImageBitmap>,
         val newsFeed: NewsFeedState,
         val releaseStatus: ReleaseCheckStatus,
+        val braveRuntimeState: BraveRuntimeState,
     )
 }

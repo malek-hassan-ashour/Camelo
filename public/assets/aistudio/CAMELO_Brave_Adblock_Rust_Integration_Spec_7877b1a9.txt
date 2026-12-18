@@ -1,0 +1,485 @@
+CAMELO — BRAVE ADBLOCK-RUST INTEGRATION
+ENGINEERING EXECUTION SPECIFICATION
+Target: Gemini Hydrogen / AI coding agent
+Project: CAMELO Android Browser
+Base: Existing DuckDuckGo Android browser source
+Strategy: Add Brave adblock-rust as an independent layer while preserving
+DuckDuckGo's original protection and all existing browser functionality.
+
+OFFICIAL ENGINE
+Repository: https://github.com/brave/adblock-rust
+Documentation: https://docs.rs/adblock/latest/adblock/
+
+IMPORTANT:
+Brave adblock-rust is an ad-blocking engine/library, NOT a complete
+browser and NOT automatically a ready-made Android SDK. Android
+integration may require a verified Rust-to-Kotlin/Java bridge (JNI),
+Android native builds, ABI packaging, and a WebView adapter.
+Do not assume it is a drop-in dependency.
+
+============================================================
+1. OBJECTIVE
+============================================================
+
+Integrate Brave adblock-rust into CAMELO as an additional,
+independently controllable content-blocking engine.
+
+Keep the existing DuckDuckGo browser foundation, WebView implementation,
+tracking protection, privacy systems, and all browser features.
+
+The intended logical architecture is:
+
+CAMELO Browser
+    |
+Privacy / Content Blocking Coordinator
+    |                         |
+DuckDuckGo Original       Brave adblock-rust
+Protection                Additional Engine
+    |                         |
+    +------ coordinated request decisions ------+
+                         |
+                Existing WebView pipeline
+
+Adapt this design to the actual source code. Do not rewrite the
+existing architecture to force this diagram.
+
+The integration should:
+- Block known advertising and tracking network requests.
+- Support compatible filter lists such as EasyList and EasyPrivacy.
+- Support cosmetic filtering only if the selected API and WebView
+  integration genuinely support it.
+- Provide a website allowlist.
+- Provide accurate statistics for decisions made by the Brave layer.
+- Allow Brave filtering to be disabled without disabling DuckDuckGo.
+- Fail safely: engine failure must not crash the browser.
+
+Do not promise complete blocking on every website.
+
+============================================================
+2. NON-NEGOTIABLE PRESERVATION RULES
+============================================================
+
+Do not:
+- Replace DuckDuckGo's WebView or browser engine.
+- Remove, disable, weaken, or replace DuckDuckGo's protection.
+- Replace the existing WebViewClient blindly.
+- Rewrite unrelated modules or refactor unrelated code.
+- Change application ID, namespace, package identity, or developer
+  identity.
+- Change version name, version code, signing configuration, keystore,
+  or signing continuity.
+- Change branding, icon, themes, or unrelated UI.
+- Break tabs, navigation, bookmarks, history, downloads, search,
+  permissions, private browsing, media playback, or settings.
+- Add unnecessary Android permissions.
+- Add servers, accounts, analytics, paid APIs, or mandatory cloud
+  dependencies.
+- Copy third-party source without technical need and license review.
+- Delete files merely to simplify integration.
+
+Preserve pre-existing user changes. Never overwrite dirty files.
+If a change risks breaking an existing feature, stop that change,
+document the risk, and choose a safer approach.
+
+============================================================
+3. EXECUTION AND SAFETY RULES
+============================================================
+
+Execute phases sequentially and continuously where safe. Do not ask
+for routine approval between phases.
+
+Mandatory gates:
+- Do not integrate before API, Android build, ABI, and license
+  compatibility have been verified.
+- Do not guess dependency coordinates, versions, JNI APIs, or commands.
+- Do not claim tests or builds passed unless actually executed.
+- Do not make destructive or irreversible changes.
+- If a blocker requires user input, stop at that blocker and explain it.
+- If tools or network access are unavailable, report the limitation
+  and continue only with safe independent work.
+- Never silently substitute another library.
+
+Before editing, inspect repository status and preserve the baseline.
+
+============================================================
+PHASE 1 — CAMELO PROJECT AUDIT (NO MODIFICATIONS)
+============================================================
+
+Inspect:
+1. Git repository, branch, HEAD commit, and git status.
+2. Project modules and source structure.
+3. Gradle wrapper, Android Gradle Plugin, Kotlin, Java/JDK,
+   compileSdk, targetSdk, minSdk, NDK, CMake, and ABI configuration.
+4. WebView creation and lifecycle.
+5. All WebViewClient and WebChromeClient implementations.
+6. shouldInterceptRequest and all request interception/delegation.
+7. Existing DuckDuckGo tracker/ad protection and data flow.
+8. Privacy settings, preferences, allowlist, and private browsing.
+9. Existing background work and filter update mechanisms.
+10. Existing native libraries and packaging configuration.
+
+Trace the complete path of a navigation and subresource request.
+Identify where protection decisions occur and whether requests can
+be intercepted centrally without replacing existing behavior.
+
+Deliver an audit report with exact file paths, current architecture,
+safe integration point, build constraints, and risks.
+
+Do not modify files in this phase.
+
+============================================================
+PHASE 2 — VERIFY BRAVE ENGINE AND ANDROID BRIDGE
+============================================================
+
+Inspect the official Brave adblock-rust repository and source.
+
+Verify:
+- Maintained release/commit and supported Rust toolchain.
+- Public API for engine creation and configuration.
+- How network requests are evaluated.
+- Required request metadata: URL, request type, source URL,
+  third-party context, resource type, and other required fields.
+- How block/allow decisions and redirects/resource replacements work.
+- Filter-list parsing and update APIs.
+- Cosmetic filtering APIs and exact limitations.
+- Scriptlet support, if any, and its limitations.
+- Memory ownership, thread safety, and engine lifecycle.
+- Android compilation support.
+- License and dependency licenses.
+
+Do not assume a desktop Rust API automatically maps to Android.
+
+ANDROID BRIDGE INVESTIGATION
+
+Determine the safest viable approach:
+A. A maintained, verifiable Android/Kotlin wrapper around the official
+   Brave engine, if one exists and is suitable; or
+B. A minimal project-owned JNI bridge around the official Rust library.
+
+Do not adopt an unofficial wrapper without inspecting its source,
+maintenance, license, build process, API, and CAMELO compatibility.
+
+If JNI is required, verify:
+- Android Rust target triples for the ABIs CAMELO already supports.
+- NDK and linker requirements.
+- JNI interface and error handling.
+- Native library packaging/loading.
+- Thread safety and synchronization.
+- Memory management and leak prevention.
+- R8/ProGuard requirements, if applicable.
+- Reproducible builds and pinned dependencies.
+
+Do not add unsupported ABIs or remove existing ABIs without approval.
+Quantify APK size impact.
+
+COMPATIBILITY GATE:
+Proceed only when exact engine revision, Rust/NDK toolchain,
+Android targets, bridge strategy, and license obligations are known.
+
+If no safe Android path can be proven, stop and report the blocker.
+Do not fake an implementation using pseudocode.
+
+============================================================
+PHASE 3 — LICENSE AND FILTER-LIST REVIEW
+============================================================
+
+Review the exact license of the selected Brave revision and all
+dependencies. The project is published under MPL-2.0; verify the
+selected revision and comply with all applicable notice/source duties.
+
+Review every filter list separately. Candidates:
+- EasyList: advertising filters.
+- EasyPrivacy: tracking filters.
+- Other lists only when necessary and their licenses are verified.
+
+For each list document:
+- Official source URL.
+- License and redistribution terms.
+- Format compatibility with the selected engine.
+- Update mechanism and expected size.
+- Whether modifications are made.
+
+Do not reuse or redistribute DuckDuckGo filter data or other third-party
+lists without verifying their specific license and permitted use.
+
+Keep third-party notices accurate. Do not assume a list is freely
+redistributable without evidence.
+
+============================================================
+PHASE 4 — ISOLATED PROOF OF CONCEPT
+============================================================
+
+Before main-browser integration, build the smallest isolated PoC
+supported by the existing build setup.
+
+It must demonstrate:
+1. Native Brave engine builds for required Android ABI(s).
+2. Kotlin/Java initializes and calls the engine through the bridge.
+3. A known test URL/resource is evaluated correctly.
+4. A reliable allow/block decision is returned.
+5. Repeated and concurrent calls do not crash or corrupt state.
+6. Engine shutdown/reinitialization works.
+7. Verified test filter data can be loaded.
+8. A WebView adapter can consume a decision without blocking the UI.
+
+Use controlled test fixtures, not fabricated statistics.
+
+Keep the PoC isolated. Do not alter the main browser architecture
+until it passes. If it fails, diagnose and report before proceeding.
+
+============================================================
+PHASE 5 — SAFE WEBVIEW INTEGRATION DESIGN
+============================================================
+
+Design a narrow adapter connecting Brave request evaluation to the
+existing WebView request interception flow.
+
+Requirements:
+- Preserve and correctly delegate the existing WebViewClient behavior.
+- Do not create competing WebViewClients.
+- Preserve DuckDuckGo checks and their established semantics.
+- Avoid duplicate evaluation where possible.
+- Define deterministic precedence for allow/block decisions.
+- Never let Brave weaken a stronger existing privacy decision.
+- Supply the request context required by Brave's real API.
+- Handle main-frame and subresource requests correctly.
+- Preserve redirects/resource replacement only where supported.
+- Avoid recursive interception.
+- Avoid network/disk operations on the UI thread.
+- Use safe concurrency and bounded resource use.
+- Handle missing metadata conservatively.
+- Ensure engine failures never crash WebView.
+
+Document the decision flow before implementation.
+
+WEBVIEW LIMITATIONS:
+Android WebView interception APIs may not expose every network detail
+available to a full browser engine. Verify coverage for request types,
+headers, redirects, response bodies, service workers, WebSockets,
+downloads, and browser-internal requests. Do not claim coverage for
+request classes the integration cannot inspect or block.
+
+If cosmetic filtering is not supported by the selected integration,
+do not claim it is implemented. Evaluate it separately and safely.
+
+============================================================
+PHASE 6 — IMPLEMENTATION
+============================================================
+
+Only after all previous gates pass:
+
+1. Pin an exact verified Brave revision/version.
+2. Pin bridge and build dependencies.
+3. Add only necessary Rust/NDK/JNI configuration.
+4. Keep native source and bridge code isolated in a dedicated module
+   or package following existing conventions.
+5. Create a small Kotlin-facing API for only operations genuinely
+   supported by the engine: initialization, evaluation, filter loading,
+   allowlist, statistics, and shutdown as applicable.
+6. Implement safe lifecycle management.
+7. Integrate through the existing request pipeline.
+8. Preserve DuckDuckGo protection and unrelated browser behavior.
+9. Add privacy-safe error handling.
+10. Never log full URLs, query parameters, cookies, authorization
+    headers, or personal browsing information.
+11. Disabling Brave must leave DuckDuckGo protection unchanged.
+12. Initialization failure must leave the browser usable.
+
+Do not add a database unless existing storage cannot safely support
+the feature. Reuse established project storage patterns.
+
+============================================================
+PHASE 7 — FILTER-LIST MANAGEMENT
+============================================================
+
+Implement only features supported by the verified Brave API.
+
+Requirements:
+- Fetch lists from official/verified sources over HTTPS.
+- Validate responses and list contents before activation.
+- Preserve the previous valid list if an update fails.
+- Avoid unnecessary repeated downloads.
+- Use a reasonable update schedule and existing background-work
+  conventions.
+- Do not create an uncontrolled permanent service.
+- Browsing must work offline with last valid installed lists.
+- Page loading must not depend on a successful list update.
+- Show last successful update and clear error state.
+- Do not silently add unverified lists.
+
+Use an existing safe engine list manager if available. Otherwise
+implement the smallest reliable manager compatible with the project.
+
+============================================================
+PHASE 8 — CAMELO SETTINGS UI
+============================================================
+
+Add a dedicated section within existing privacy settings. Preserve
+the current CAMELO design system, typography, colors, spacing, and
+light/dark themes. Do not redesign unrelated screens.
+
+Include:
+
+A. Brave Ad Blocking
+- Master switch for the additional Brave layer.
+- Explain DuckDuckGo's original protection remains active.
+
+B. Filter Lists
+- Show installed/enabled lists.
+- Show last successful update.
+- Manual update only if safely implemented.
+- Show update failure state.
+
+C. Website Allowlist
+- Add current website and remove entries.
+- Validate and normalize hostnames.
+- Explain that allowlisting affects the Brave layer only unless
+  a different behavior is explicitly supported and documented.
+- Malformed entries must never disable protection globally.
+
+D. Statistics
+- Count actual requests blocked by Brave.
+- Keep DuckDuckGo and Brave counts separate.
+- Do not double-count a request evaluated by both engines.
+- Never show example/fabricated numbers.
+- Clarify that statistics are local and privacy-preserving.
+
+E. Recovery
+- Restore Brave-layer defaults.
+- Resetting/disabling Brave must not reset DuckDuckGo settings.
+
+Use existing project storage. Do not store browsing history or
+unnecessary personal data.
+
+============================================================
+PHASE 9 — TESTING AND REGRESSION
+============================================================
+
+Run existing tests and add focused tests where supported.
+
+Required cases:
+1. Engine initialization for every supported ABI/build target.
+2. Known advertising request is blocked.
+3. Known normal resource is allowed.
+4. Third-party request context is passed correctly.
+5. Main-frame navigation works.
+6. Subresources are evaluated correctly.
+7. Redirect/replacement behavior, if supported.
+8. DuckDuckGo protection remains active when Brave is enabled.
+9. DuckDuckGo protection remains active when Brave is disabled.
+10. Brave failure does not crash the browser.
+11. Allowlist bypasses only documented Brave-layer rules.
+12. Filter update succeeds.
+13. Invalid filter update is rejected safely.
+14. Failed update preserves previous valid lists.
+15. Offline browsing uses cached lists.
+16. Concurrent requests do not corrupt or crash the engine.
+17. Multiple tabs work.
+18. Private browsing behavior is preserved.
+19. Login/authentication works.
+20. Video playback and media controls work.
+21. Downloads and redirects work.
+22. Pop-ups and interactive websites work.
+23. Settings persist after restart.
+24. No unnecessary permissions are added.
+25. No sensitive browsing data is logged.
+26. Startup time, memory use, and APK size are measured.
+
+Test representative advertising-heavy and ordinary websites.
+Do not claim universal blocking. Document unsupported request types.
+
+Separate automated tests from manual device tests. Never mark a test
+passed unless it was actually performed.
+
+============================================================
+PHASE 10 — BUILD AND RELEASE VERIFICATION
+============================================================
+
+1. Run Gradle checks and relevant tests.
+2. Build a debug APK for initial validation.
+3. Verify native libraries are packaged for intended ABIs.
+4. Inspect APK size and dependency changes.
+5. Verify Release configuration.
+6. Never replace Release signing with debug signing.
+7. Never alter keystore or signing continuity.
+8. Do not change application ID, version name, or version code.
+9. Do not upload, publish, or distribute automatically.
+10. Verify third-party notices and license files.
+11. Report build outputs only if they actually exist.
+
+If signing material or build tools are unavailable, state the exact
+limitation. Never claim a signed Release APK exists unless verified.
+
+============================================================
+ROLLBACK AND FAILURE HANDLING
+============================================================
+
+The Brave layer must be independently disableable.
+
+If it causes crashes, broken websites, media/download failures,
+major startup or memory regressions, ABI/build problems, or conflicts
+with DuckDuckGo protection:
+
+1. Disable or revert only the Brave integration.
+2. Preserve DuckDuckGo's original protection.
+3. Preserve unrelated user changes.
+4. Re-run relevant regression tests.
+5. Document the root cause and affected files.
+
+Do not delete user data or reset browser settings as a workaround.
+
+============================================================
+FINAL REPORT — REQUIRED FORMAT
+============================================================
+
+Provide a factual report with:
+1. Initial Git state and project audit.
+2. Exact Brave revision/version.
+3. Official API evidence used.
+4. Android bridge strategy and justification.
+5. Rust/NDK toolchain and Android targets.
+6. License review and third-party notices.
+7. Filter lists, sources, licenses, and update behavior.
+8. Files added.
+9. Files modified.
+10. Files intentionally untouched.
+11. Actual request interception and decision flow.
+12. Implemented settings and statistics.
+13. Tests actually run with exact results.
+14. Manual device tests still required.
+15. APK/ABI size impact.
+16. Build variants actually produced.
+17. Known limitations and unsupported WebView request types.
+18. Evidence that DuckDuckGo functionality was preserved.
+19. Git diff summary and final Git status.
+
+Use only these status labels:
+COMPLETED / FAILED / BLOCKED / NOT TESTED /
+REQUIRES MANUAL VERIFICATION
+
+Never report planned work as completed.
+
+============================================================
+FINAL ACCEPTANCE CRITERIA
+============================================================
+
+Complete only when:
+- Brave adblock-rust is integrated through a verified Android bridge.
+- Exact revision and license obligations are documented.
+- Native engine builds for required supported ABIs.
+- WebView integration uses the existing request pipeline safely.
+- DuckDuckGo protection remains present and active.
+- Brave can be independently enabled/disabled.
+- Filter lists are verified, validated, and safely updated.
+- Allowlist and statistics work as documented.
+- Engine failure does not crash or disable the original browser.
+- Relevant browser regression tests pass.
+- No unrelated identity, package, version, or signing changes occur.
+- Final report distinguishes actual results from untested items.
+
+PRIMARY INSTRUCTION:
+Use Brave adblock-rust as an additional ad-blocking engine, not as a
+browser replacement. Preserve CAMELO's existing DuckDuckGo foundation.
+Do not force integration if Android compatibility cannot be proven.
+Correctness, privacy, licensing, maintainability, and preservation of
+existing browser functionality take priority over speed.

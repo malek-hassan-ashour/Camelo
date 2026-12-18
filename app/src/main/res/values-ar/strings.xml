@@ -255,4 +255,34 @@
     <string name="settings_hero_subtitle">متصفح خصوصية مفتوح المصدر بتصميم عصري وواجهة Kotlin &amp; Compose</string>
     <string name="settings_smart_news_title">وضع الأخبار الذكي</string>
     <string name="settings_smart_news_subtitle">اختيار الأخبار تلقائياً حسب أكثر المواقع والمواضيع تصفحاً</string>
+
+    <!-- Brave adblock-rust Additional Engine -->
+    <string name="brave_section_title">محرك BRAVE ADBLOCK-RUST الإضافي</string>
+    <string name="brave_master_title">حظر إعلانات Brave</string>
+    <string name="brave_master_desc">طبقة حظر إضافية أصلية بلغة Rust ‏(adblock-rust 0.13.7). تبقى حماية CAMELO/DuckDuckGo الأصلية من المتتبعات وإعلانات يوتيوب فعالة بشكل مستقل.</string>
+    <string name="brave_status_ready">نشط</string>
+    <string name="brave_status_loading">جارٍ التحميل…</string>
+    <string name="brave_status_idle">في الانتظار</string>
+    <string name="brave_status_unavailable">غير متاح</string>
+    <string name="brave_status_failed">فشل التحميل</string>
+    <string name="brave_stats_title">إحصائيات طبقة Brave</string>
+    <string name="brave_stats_blocked_desc">الطلبات المحظورة بواسطة Brave فقط (محلياً ودون احتساب مزدوج)</string>
+    <string name="brave_lists_title">قوائم التصفية</string>
+    <string name="brave_easylist_desc">مرشحات الإعلانات • GPLv3+ / CC BY-SA 3.0+</string>
+    <string name="brave_easyprivacy_desc">مرشحات التتبع • GPLv3+ / CC BY-SA 3.0+</string>
+    <string name="brave_update_now">تحديث القوائم</string>
+    <string name="brave_updating">جارٍ التحديث…</string>
+    <string name="brave_last_updated">آخر تحديث: %1$s</string>
+    <string name="brave_never_updated">لم تُحدّث بعد (يدعم العمل دون اتصال)</string>
+    <string name="brave_allowlist_title">قائمة استثناءات Brave</string>
+    <string name="brave_allowlist_desc">تستثني الموقع من طبقة Brave فقط. تبقى حماية CAMELO الأصلية فعالة.</string>
+    <string name="brave_allowlist_hint">أدخل اسم النطاق (مثال: example.com)</string>
+    <string name="brave_allowlist_add">إضافة</string>
+    <string name="brave_allowlist_add_current">استثناء الحالي: %1$s</string>
+    <string name="brave_allowlist_invalid">أدخل اسم نطاق صحيح (بدون مسافات أو مسارات أو *).</string>
+    <string name="brave_allowlist_empty">لا توجد مواقع مستثناة من طبقة Brave.</string>
+    <string name="brave_allowlist_remove_cd">إزالة %1$s من استثناءات Brave</string>
+    <string name="brave_reset_defaults">استعادة افتراضيات Brave</string>
+    <string name="brave_reset_desc">تعيد تعيين إعدادات وقائمة استثناءات وعداد طبقة Brave فقط دون المساس بإعدادات CAMELO الأصلية.</string>
+    <string name="brave_limitations_note">تصفية طلبات الشبكة فقط عبر Android WebView shouldInterceptRequest؛ هذه الطبقة لا تطبق مرشحات التجميل (cosmetic).</string>
 </resources>

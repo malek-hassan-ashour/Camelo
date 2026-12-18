@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.camelo.browser.privacy.brave.BraveAllowlistValidator
 import com.camelo.browser.ui.theme.AppThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,6 +85,13 @@ data class PrivacySettings(
     val releaseNotificationsEnabled: Boolean = false,
     val lastNotifiedReleaseTag: String = "",
     val lastCheckedReleaseAt: Long = 0L,
+    val braveAdBlockingEnabled: Boolean = true,
+    val braveEasyListEnabled: Boolean = true,
+    val braveEasyPrivacyEnabled: Boolean = true,
+    val braveAllowlist: Set<String> = emptySet(),
+    val braveBlockedCount: Int = 0,
+    val braveLastFilterUpdateAt: Long = 0L,
+    val braveLastFilterError: String = "",
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -129,6 +138,16 @@ class PrivacyPreferencesRepository(private val context: Context) {
             releaseNotificationsEnabled = prefs[KEY_RELEASE_NOTIFICATIONS] ?: false,
             lastNotifiedReleaseTag = prefs[KEY_LAST_RELEASE_TAG] ?: "",
             lastCheckedReleaseAt = prefs[KEY_LAST_RELEASE_CHECK_AT]?.toLongOrNull() ?: 0L,
+            braveAdBlockingEnabled = prefs[KEY_BRAVE_ENABLED] ?: true,
+            braveEasyListEnabled = prefs[KEY_BRAVE_EASYLIST_ENABLED] ?: true,
+            braveEasyPrivacyEnabled = prefs[KEY_BRAVE_EASYPRIVACY_ENABLED] ?: true,
+            braveAllowlist = prefs[KEY_BRAVE_ALLOWLIST]
+                ?.mapNotNull { BraveAllowlistValidator.normalizeHost(it) }
+                ?.toSet()
+                ?: emptySet(),
+            braveBlockedCount = prefs[KEY_BRAVE_BLOCKED_COUNT] ?: 0,
+            braveLastFilterUpdateAt = prefs[KEY_BRAVE_LAST_UPDATE_AT]?.toLongOrNull() ?: 0L,
+            braveLastFilterError = prefs[KEY_BRAVE_LAST_ERROR] ?: "",
         )
     }
 
@@ -235,6 +254,62 @@ class PrivacyPreferencesRepository(private val context: Context) {
         dataStore.edit { it[KEY_LAST_RELEASE_CHECK_AT] = timestampMs.toString() }
     }
 
+    suspend fun setBraveAdBlockingEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_BRAVE_ENABLED] = enabled }
+    }
+
+    suspend fun setBraveEasyListEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_BRAVE_EASYLIST_ENABLED] = enabled }
+    }
+
+    suspend fun setBraveEasyPrivacyEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_BRAVE_EASYPRIVACY_ENABLED] = enabled }
+    }
+
+    suspend fun addBraveAllowlistHost(rawHost: String): String? {
+        val normalized = BraveAllowlistValidator.normalizeHost(rawHost) ?: return null
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_BRAVE_ALLOWLIST] ?: emptySet()
+            prefs[KEY_BRAVE_ALLOWLIST] = current + normalized
+        }
+        return normalized
+    }
+
+    suspend fun removeBraveAllowlistHost(host: String) {
+        val normalized = BraveAllowlistValidator.normalizeHost(host) ?: host.lowercase()
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_BRAVE_ALLOWLIST] ?: emptySet()
+            prefs[KEY_BRAVE_ALLOWLIST] = current - normalized
+        }
+    }
+
+    suspend fun incrementBraveBlockedCount() {
+        dataStore.edit { prefs ->
+            prefs[KEY_BRAVE_BLOCKED_COUNT] = (prefs[KEY_BRAVE_BLOCKED_COUNT] ?: 0) + 1
+        }
+    }
+
+    suspend fun setBraveFilterUpdateStatus(updatedAtMs: Long, error: String) {
+        dataStore.edit { prefs ->
+            if (updatedAtMs > 0L) {
+                prefs[KEY_BRAVE_LAST_UPDATE_AT] = updatedAtMs.toString()
+            }
+            prefs[KEY_BRAVE_LAST_ERROR] = error
+        }
+    }
+
+    suspend fun resetBraveDefaults() {
+        dataStore.edit { prefs ->
+            prefs.remove(KEY_BRAVE_ENABLED)
+            prefs.remove(KEY_BRAVE_EASYLIST_ENABLED)
+            prefs.remove(KEY_BRAVE_EASYPRIVACY_ENABLED)
+            prefs.remove(KEY_BRAVE_ALLOWLIST)
+            prefs.remove(KEY_BRAVE_BLOCKED_COUNT)
+            prefs.remove(KEY_BRAVE_LAST_UPDATE_AT)
+            prefs.remove(KEY_BRAVE_LAST_ERROR)
+        }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -260,5 +335,12 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_RELEASE_NOTIFICATIONS = booleanPreferencesKey("release_notifications_enabled")
         private val KEY_LAST_RELEASE_TAG = stringPreferencesKey("last_notified_release_tag")
         private val KEY_LAST_RELEASE_CHECK_AT = stringPreferencesKey("last_checked_release_at")
+        private val KEY_BRAVE_ENABLED = booleanPreferencesKey("brave_adblock_enabled")
+        private val KEY_BRAVE_EASYLIST_ENABLED = booleanPreferencesKey("brave_easylist_enabled")
+        private val KEY_BRAVE_EASYPRIVACY_ENABLED = booleanPreferencesKey("brave_easyprivacy_enabled")
+        private val KEY_BRAVE_ALLOWLIST = stringSetPreferencesKey("brave_allowlist_hosts")
+        private val KEY_BRAVE_BLOCKED_COUNT = intPreferencesKey("brave_blocked_count")
+        private val KEY_BRAVE_LAST_UPDATE_AT = stringPreferencesKey("brave_last_filter_update_at")
+        private val KEY_BRAVE_LAST_ERROR = stringPreferencesKey("brave_last_filter_error")
     }
 }

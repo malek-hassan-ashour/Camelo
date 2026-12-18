@@ -19,6 +19,8 @@ import com.camelo.browser.privacy.TrackerDatabase
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.privacy.YouTubeAdAndSegmentScripts
+import com.camelo.browser.privacy.brave.BraveAdblockEngine
+import com.camelo.browser.privacy.brave.BraveAllowlistValidator
 import java.io.ByteArrayInputStream
 
 interface WebViewEventListener {
@@ -27,6 +29,7 @@ interface WebViewEventListener {
     fun onProgressChanged(tabId: String, progress: Int)
     fun onTitleReceived(tabId: String, title: String)
     fun onTrackerBlocked(tabId: String, pageHost: String, match: TrackerMatch)
+    fun onBraveBlocked(tabId: String)
     fun onShouldOverrideUrl(tabId: String, url: String): Boolean
     fun onVideoProgress(tabId: String, currentSec: Int, durationSec: Int)
     fun onFindMatchesUpdated(tabId: String, activeOrdinal: Int, numberOfMatches: Int)
@@ -50,6 +53,9 @@ data class PrivacyRuntimeSnapshot(
     val isExemption: (docUrl: String, reqUrl: String) -> Boolean,
     val onDetectAdClick: (url: String, isMainFrame: Boolean) -> Unit,
     val onDetectAdDomain: (url: String) -> Unit,
+    val braveAdBlockingEnabled: Boolean = false,
+    val braveAllowlist: Set<String> = emptySet(),
+    val braveShouldBlock: (reqUrl: String, docUrl: String, requestType: String, method: String) -> Boolean = { _, _, _, _ -> false },
 )
 
 class WebViewRegistry(
@@ -326,16 +332,32 @@ class WebViewRegistry(
                         return emptyResponse()
                     }
 
-                    if (!currentSnapshot.trackerBlockingEnabled) return null
+                    if (currentSnapshot.trackerBlockingEnabled) {
+                        if (currentSnapshot.isExemption(docUrl, reqUrl)) {
+                            return null
+                        }
 
-                    if (currentSnapshot.isExemption(docUrl, reqUrl)) {
-                        return null
+                        val match = TrackerDatabase.matchTracker(reqUrl, pageHost)
+                        if (match != null) {
+                            listener.onTrackerBlocked(tabId, pageHost, match)
+                            return emptyResponse()
+                        }
                     }
 
-                    val match = TrackerDatabase.matchTracker(reqUrl, pageHost)
-                    if (match != null) {
-                        listener.onTrackerBlocked(tabId, pageHost, match)
-                        return emptyResponse()
+                    // Layer 3: Independent Brave adblock-rust engine.
+                    // Evaluated only after existing layers did not block or exempt the request,
+                    // ensuring zero double-counting and never weakening existing protection.
+                    if (currentSnapshot.braveAdBlockingEnabled &&
+                        !BraveAllowlistValidator.isHostAllowlisted(pageHost, currentSnapshot.braveAllowlist)
+                    ) {
+                        val acceptHeader = request.requestHeaders?.get("Accept")
+                            ?: request.requestHeaders?.get("accept")
+                        val requestType = BraveAdblockEngine.inferRequestType(reqUrl, acceptHeader)
+                        val method = request.method ?: "GET"
+                        if (currentSnapshot.braveShouldBlock(reqUrl, docUrl, requestType, method)) {
+                            listener.onBraveBlocked(tabId)
+                            return emptyResponse()
+                        }
                     }
 
                     return null

@@ -50,6 +50,7 @@ import com.camelo.browser.R
 import com.camelo.browser.data.local.BlockedTrackerLogEntity
 import com.camelo.browser.data.preferences.PrivacySettings
 import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
+import com.camelo.browser.privacy.brave.BraveRuntimeState
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.components.ProtectionStatusBadge
@@ -75,6 +76,16 @@ fun PrivacyCenterScreen(
     onNavigateDownloads: () -> Unit,
     onOpenMenu: () -> Unit,
     onOpenAdBlockingSettings: () -> Unit,
+    braveState: BraveRuntimeState = BraveRuntimeState(),
+    activeSiteHost: String? = null,
+    onSetBraveEnabled: (Boolean) -> Unit = {},
+    onSetBraveEasyListEnabled: (Boolean) -> Unit = {},
+    onSetBraveEasyPrivacyEnabled: (Boolean) -> Unit = {},
+    onUpdateBraveListsNow: () -> Unit = {},
+    onAddBraveAllowlistHost: (String) -> Boolean = { false },
+    onAddCurrentSiteToBraveAllowlist: () -> Unit = {},
+    onRemoveBraveAllowlistHost: (String) -> Unit = {},
+    onResetBraveDefaults: () -> Unit = {},
 ) {
     val ytEnabled = !disabledUntilRelaunch && settings.youtubeAdBlockingSetting != YouTubeAdBlockingSetting.USER_DISABLED
     val activeShieldCount = listOf(
@@ -288,6 +299,22 @@ fun PrivacyCenterScreen(
                     checked = settings.adClickAttributionEnabled,
                     onCheckedChange = onSetAdClickAttribution,
                     testTag = "pc_ad_attribution_switch",
+                )
+            }
+
+            item {
+                BravePrivacySection(
+                    settings = settings,
+                    braveState = braveState,
+                    activeSiteHost = activeSiteHost,
+                    onSetBraveEnabled = onSetBraveEnabled,
+                    onSetEasyListEnabled = onSetBraveEasyListEnabled,
+                    onSetEasyPrivacyEnabled = onSetBraveEasyPrivacyEnabled,
+                    onUpdateListsNow = onUpdateBraveListsNow,
+                    onAddAllowlistHost = onAddBraveAllowlistHost,
+                    onAddCurrentSiteToAllowlist = onAddCurrentSiteToBraveAllowlist,
+                    onRemoveAllowlistHost = onRemoveBraveAllowlistHost,
+                    onResetBraveDefaults = onResetBraveDefaults,
                 )
             }
 
