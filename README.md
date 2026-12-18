@@ -1,11 +1,18 @@
-<div align="center">
+# Camelo
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A privacy-first Android browser built with Kotlin, Jetpack Compose, Material Design 3, Room, and DataStore.
 
-  <h1>Built with AI Studio</h2>
+## Core Features
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Private Search & Browsing**: Smart URL/search routing to DuckDuckGo, live history/bookmark autocomplete, Find in Page, Desktop Site mode, and share support.
+- **Tracker & Privacy Protection**: Blocks known advertising, analytics, social, and attribution trackers (`WebViewClient.shouldInterceptRequest`), strips tracking URL parameters (`utm_*`, `fbclid`, `gclid`), enforces HTTPS upgrades, and injects Global Privacy Control (`navigator.globalPrivacyControl`).
+- **Privacy-Preserving Ad Click Attribution**: Temporary per-tab/per-domain attribution exemptions with bounded navigation and total expirations.
+- **YouTube Ad Blocking & Duck Player**: Hides YouTube ad banners and overlays, supports session-scoped ("Disable Until Relaunch") and persistent toggles, and offers distraction-free Duck Player (`Always`, `Ask Every Time`, `Never`).
+- **Sponsor Segment Skip**: Configurable sponsor segment skipping (`Ask to Skip`, `Always` with Undo Skip, `Never`) on YouTube and Duck Player.
+- **Multi-Tab Switcher & Fire Clearing**: Grid/list tab switcher, one-tap Fire button ("Delete This Tab" / "Delete All") with Fireproof Sites cookie preservation, Bookmarks & Favorites, and searchable History.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Building
 
-</div>
+```bash
+./gradlew assembleDebug
+```

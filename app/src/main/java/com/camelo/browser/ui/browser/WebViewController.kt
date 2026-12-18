@@ -1,0 +1,318 @@
+package com.camelo.browser.ui.browser
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebStorage
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import com.camelo.browser.privacy.TrackerDatabase
+import com.camelo.browser.privacy.TrackerMatch
+import com.camelo.browser.privacy.UrlClassifier
+import com.camelo.browser.privacy.YouTubeAdAndSegmentScripts
+import java.io.ByteArrayInputStream
+
+interface WebViewEventListener {
+    fun onPageStarted(tabId: String, url: String)
+    fun onPageFinished(tabId: String, url: String, title: String?, canGoBack: Boolean, canGoForward: Boolean)
+    fun onProgressChanged(tabId: String, progress: Int)
+    fun onTitleReceived(tabId: String, title: String)
+    fun onTrackerBlocked(tabId: String, pageHost: String, match: TrackerMatch)
+    fun onShouldOverrideUrl(tabId: String, url: String): Boolean
+    fun onVideoProgress(tabId: String, currentSec: Int, durationSec: Int)
+    fun onFindMatchesUpdated(tabId: String, activeOrdinal: Int, numberOfMatches: Int)
+    fun onDownloadRequested(
+        tabId: String,
+        url: String,
+        userAgent: String,
+        contentDisposition: String?,
+        mimeType: String?,
+        isIncognito: Boolean,
+    )
+}
+
+data class PrivacyRuntimeSnapshot(
+    val trackerBlockingEnabled: Boolean,
+    val whitelistedDomains: Set<String>,
+    val youTubeAdBlockingActive: Boolean,
+    val segmentSkipModeName: String,
+    val gpcEnabled: Boolean,
+    val textZoomPercent: Int,
+    val isExemption: (docUrl: String, reqUrl: String) -> Boolean,
+    val onDetectAdClick: (url: String, isMainFrame: Boolean) -> Unit,
+    val onDetectAdDomain: (url: String) -> Unit,
+)
+
+class WebViewRegistry(
+    private val context: Context,
+    private val listener: WebViewEventListener,
+    private val snapshotProvider: () -> PrivacyRuntimeSnapshot,
+) {
+    private val webViews = mutableMapOf<String, WebView>()
+    private val incognitoTabIds = mutableSetOf<String>()
+    private val currentDocUrls = mutableMapOf<String, String>()
+
+    @SuppressLint("SetJavaScriptEnabled")
+    fun getOrCreate(tabId: String, desktopMode: Boolean, isIncognito: Boolean): WebView {
+        if (isIncognito) incognitoTabIds.add(tabId)
+        return webViews.getOrPut(tabId) {
+            createConfiguredWebView(tabId, desktopMode, isIncognito)
+        }.also { webView ->
+            webView.settings.textZoom = snapshotProvider().textZoomPercent
+        }
+    }
+
+    fun getIfExists(tabId: String): WebView? = webViews[tabId]
+
+    fun applyTextZoomToAll(percent: Int) {
+        webViews.values.forEach { it.settings.textZoom = percent }
+    }
+
+    fun destroyTab(tabId: String) {
+        currentDocUrls.remove(tabId)
+        val wasIncognito = incognitoTabIds.remove(tabId)
+        webViews.remove(tabId)?.let { webView ->
+            webView.stopLoading()
+            webView.clearHistory()
+            if (wasIncognito) {
+                webView.clearCache(true)
+                webView.clearFormData()
+            }
+            webView.removeJavascriptInterface("CameloBridge")
+            webView.destroy()
+        }
+        if (wasIncognito && incognitoTabIds.isEmpty()) {
+            CookieManager.getInstance().flush()
+        }
+    }
+
+    fun destroyAll() {
+        val ids = webViews.keys.toList()
+        ids.forEach { destroyTab(it) }
+    }
+
+    fun clearBrowserDataPreservingFireproof(fireproofDomains: Set<String>) {
+        val cookieManager = CookieManager.getInstance()
+        val preservedCookies = mutableMapOf<String, String>()
+        for (domain in fireproofDomains) {
+            val httpsUrl = "https://$domain"
+            val cookie = cookieManager.getCookie(httpsUrl)
+            if (!cookie.isNullOrBlank()) {
+                preservedCookies[httpsUrl] = cookie
+            }
+        }
+
+        cookieManager.removeAllCookies {
+            for ((url, cookieHeader) in preservedCookies) {
+                cookieHeader.split(";").forEach { singleCookie ->
+                    val trimmed = singleCookie.trim()
+                    if (trimmed.isNotEmpty()) {
+                        cookieManager.setCookie(url, trimmed)
+                    }
+                }
+            }
+            cookieManager.flush()
+        }
+
+        WebStorage.getInstance().deleteAllData()
+        webViews.values.forEach { webView ->
+            webView.clearCache(true)
+            webView.clearFormData()
+            webView.clearHistory()
+        }
+    }
+
+    fun updateDesktopMode(tabId: String, desktopMode: Boolean) {
+        webViews[tabId]?.let { webView ->
+            applyUserAgent(webView.settings, desktopMode)
+            webView.reload()
+        }
+    }
+
+    private fun applyUserAgent(settings: WebSettings, desktopMode: Boolean) {
+        val defaultUa = WebSettings.getDefaultUserAgent(context)
+        if (desktopMode) {
+            settings.userAgentString = defaultUa
+                .replace("Mobile", "")
+                .replace("Android", "X11; Linux x86_64")
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+        } else {
+            settings.userAgentString = defaultUa
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun createConfiguredWebView(
+        tabId: String,
+        desktopMode: Boolean,
+        isIncognito: Boolean,
+    ): WebView {
+        val snapshot = snapshotProvider()
+        return WebView(context).apply {
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = !isIncognito
+                databaseEnabled = !isIncognito
+                builtInZoomControls = true
+                displayZoomControls = false
+                setSupportZoom(true)
+                mediaPlaybackRequiresUserGesture = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                textZoom = snapshot.textZoomPercent
+                if (isIncognito) {
+                    cacheMode = WebSettings.LOAD_NO_CACHE
+                }
+                applyUserAgent(this, desktopMode)
+            }
+            CookieManager.getInstance().setAcceptCookie(!isIncognito)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+
+            setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
+                listener.onDownloadRequested(
+                    tabId = tabId,
+                    url = url,
+                    userAgent = userAgent,
+                    contentDisposition = contentDisposition,
+                    mimeType = mimetype,
+                    isIncognito = isIncognito,
+                )
+            }
+
+            setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
+                listener.onFindMatchesUpdated(tabId, activeMatchOrdinal, numberOfMatches)
+            }
+
+            addJavascriptInterface(
+                object {
+                    @JavascriptInterface
+                    fun onVideoProgress(currentSec: Int, durationSec: Int) {
+                        listener.onVideoProgress(tabId, currentSec, durationSec)
+                    }
+                },
+                "CameloBridge",
+            )
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                    listener.onProgressChanged(tabId, newProgress)
+                }
+
+                override fun onReceivedTitle(view: WebView?, title: String?) {
+                    if (!title.isNullOrBlank()) {
+                        listener.onTitleReceived(tabId, title)
+                    }
+                }
+            }
+
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val url = request?.url?.toString() ?: return false
+                    return listener.onShouldOverrideUrl(tabId, url)
+                }
+
+                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                    val safeUrl = url ?: return
+                    currentDocUrls[tabId] = safeUrl
+                    val currentSnapshot = snapshotProvider()
+                    currentSnapshot.onDetectAdClick(safeUrl, true)
+                    listener.onPageStarted(tabId, safeUrl)
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    val safeUrl = url ?: return
+                    currentDocUrls[tabId] = safeUrl
+                    val currentSnapshot = snapshotProvider()
+                    currentSnapshot.onDetectAdDomain(safeUrl)
+
+                    if (currentSnapshot.gpcEnabled && view != null) {
+                        view.evaluateJavascript(
+                            "try { Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: false }); } catch(e) {}",
+                            null,
+                        )
+                    }
+
+                    val isYouTube = UrlClassifier.isYouTubeHost(safeUrl)
+                    val isCameloPlayer = UrlClassifier.isCameloPlayerUrl(safeUrl)
+
+                    if (isYouTube && currentSnapshot.youTubeAdBlockingActive && view != null) {
+                        view.evaluateJavascript(YouTubeAdAndSegmentScripts.YOUTUBE_AD_BLOCK_JS, null)
+                    }
+
+                    if ((isYouTube || isCameloPlayer) && currentSnapshot.segmentSkipModeName != "NEVER" && view != null) {
+                        view.evaluateJavascript(
+                            YouTubeAdAndSegmentScripts.segmentMonitorJs(currentSnapshot.segmentSkipModeName),
+                            null,
+                        )
+                    }
+
+                    listener.onPageFinished(
+                        tabId = tabId,
+                        url = safeUrl,
+                        title = view?.title,
+                        canGoBack = view?.canGoBack() == true,
+                        canGoForward = view?.canGoForward() == true,
+                    )
+                }
+
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): WebResourceResponse? {
+                    val reqUrl = request?.url?.toString() ?: return null
+                    if (request.isForMainFrame) return null
+
+                    val docUrl = currentDocUrls[tabId] ?: return null
+                    val pageHost = UrlClassifier.extractHost(docUrl)?.removePrefix("www.") ?: return null
+                    val currentSnapshot = snapshotProvider()
+
+                    if (pageHost in currentSnapshot.whitelistedDomains) return null
+
+                    if (currentSnapshot.youTubeAdBlockingActive &&
+                        UrlClassifier.isYouTubeHost(docUrl) &&
+                        TrackerDatabase.isYouTubeAdRequest(reqUrl)
+                    ) {
+                        listener.onTrackerBlocked(
+                            tabId = tabId,
+                            pageHost = pageHost,
+                            match = TrackerMatch(
+                                trackerDomain = UrlClassifier.extractHost(reqUrl) ?: "youtube-ads",
+                                companyName = "YouTube Ads",
+                                category = "Video Ad",
+                            ),
+                        )
+                        return emptyResponse()
+                    }
+
+                    if (!currentSnapshot.trackerBlockingEnabled) return null
+
+                    if (currentSnapshot.isExemption(docUrl, reqUrl)) {
+                        return null
+                    }
+
+                    val match = TrackerDatabase.matchTracker(reqUrl, pageHost)
+                    if (match != null) {
+                        listener.onTrackerBlocked(tabId, pageHost, match)
+                        return emptyResponse()
+                    }
+
+                    return null
+                }
+            }
+        }
+    }
+
+    private fun emptyResponse(): WebResourceResponse =
+        WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+}

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CAMELO</string>
+    <string name="brand_wordmark">CAMELO</string>
+    <string name="camelo_tagline">Minimalist privacy-first web browser</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_tabs">Tabs</string>
+    <string name="nav_bookmarks">Bookmarks</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_menu">Menu</string>
+
+    <!-- Top Header & Omnibar -->
+    <string name="search_or_type_url">Search or type web address</string>
+    <string name="privacy_protection_status">Privacy Protection Status</string>
+    <string name="clear_input">Clear input</string>
+    <string name="stop_loading">Stop loading</string>
+    <string name="reload_page">Reload page</string>
+    <string name="browser_menu">Browser menu</string>
+    <string name="ad_blocking_on_badge">Ad Blocking On</string>
+    <string name="search_with_engine">Search with %1$s</string>
+    <string name="go_to_website">Go to website</string>
+
+    <!-- Home Screen -->
+    <string name="shortcuts_title">Shortcuts</string>
+    <string name="edit_action">Edit</string>
+    <string name="done_action">Done</string>
+    <string name="add_site">Add Site</string>
+    <string name="privacy_overview_title">Privacy Overview</string>
+    <string name="trackers_blocked_summary">%1$d trackers &amp; ads blocked</string>
+    <string name="encrypted_connections_summary">%1$d HTTPS upgrades</string>
+    <string name="open_privacy_center">Privacy Center</string>
+    <string name="camelo_player_card_title">Camelo Player &amp; Ad Protection</string>
+    <string name="camelo_player_card_subtitle">Mode: %1$s • Distraction-free YouTube playback</string>
+
+    <!-- Tabs Screen -->
+    <string name="open_tabs_count">Open Tabs (%1$d)</string>
+    <string name="close_all_tabs">Close All Tabs</string>
+    <string name="active_tabs">Active Tabs</string>
+    <string name="incognito_tabs_count">Incognito (%1$d)</string>
+    <string name="new_tab">New Tab</string>
+    <string name="new_incognito_tab">New Incognito Tab</string>
+    <string name="new_tab_page">New Tab Page</string>
+    <string name="incognito_badge">Incognito</string>
+    <string name="no_incognito_tabs">No incognito tabs open</string>
+    <string name="no_incognito_hint">Pages opened in Incognito are not saved to history and clear cookies when closed.</string>
+    <string name="blocked_count_label">%1$d blocked</string>
+    <string name="close_tab_cd">Close tab %1$s</string>
+
+    <!-- Bookmarks & History Screen -->
+    <string name="search_bookmarks_history">Search bookmarks and history…</string>
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="history_title">History</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="all_saved_title">All Saved</string>
+    <string name="items_count">%1$d items</string>
+    <string name="starred_pages_title">Starred Pages</string>
+    <string name="all_bookmarks_title">Saved Pages</string>
+    <string name="no_bookmarks_yet">No bookmarks yet</string>
+    <string name="no_favorites_yet">No favorite shortcuts yet</string>
+    <string name="no_browsing_history">No browsing history</string>
+    <string name="clear_all">Clear All</string>
+    <string name="add_bookmark">Add Bookmark</string>
+    <string name="title_label">Title</string>
+    <string name="url_hint">URL (e.g. wikipedia.org)</string>
+    <string name="show_in_shortcuts">Show in Home Shortcuts</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_bookmark">Delete bookmark</string>
+    <string name="delete_history_entry">Delete history entry</string>
+
+    <!-- Downloads Screen -->
+    <string name="downloads_title">Downloads</string>
+    <string name="search_downloads_hint">Search files, documents, media…</string>
+    <string name="filter_all_files">All Files</string>
+    <string name="filter_pdfs">PDFs</string>
+    <string name="filter_images">Images</string>
+    <string name="filter_apks">APKs</string>
+    <string name="filter_videos">Videos</string>
+    <string name="active_downloads_count">Active (%1$d)</string>
+    <string name="completed_downloads_title">Completed</string>
+    <string name="no_downloads_yet">No downloads yet</string>
+    <string name="no_downloads_hint">Files you download while browsing will appear here.</string>
+    <string name="downloading_status">Downloading…</string>
+    <string name="paused_status">Paused</string>
+    <string name="failed_status">Failed</string>
+    <string name="completed_status">Completed</string>
+    <string name="open_file">Open</string>
+    <string name="share_file">Share</string>
+    <string name="remove_entry">Remove</string>
+    <string name="pause_download">Pause</string>
+    <string name="resume_download">Resume</string>
+    <string name="retry_download">Retry</string>
+    <string name="cancel_download">Cancel</string>
+
+    <!-- Privacy & Protection Center -->
+    <string name="privacy_center_title">Privacy Center</string>
+    <string name="enhanced_protection_active">Enhanced Protection Active</string>
+    <string name="protection_paused">Protection Paused</string>
+    <string name="shield_on">Shield On</string>
+    <string name="shield_off">Shield Off</string>
+    <string name="tracking_overview_label">TRACKING OVERVIEW</string>
+    <string name="blocked_trackers_total_desc">Blocked trackers &amp; ads on device</string>
+    <string name="tracker_blocker_title">Tracker Blocker</string>
+    <string name="tracker_blocker_desc">Prevent scripts from profiling you</string>
+    <string name="ad_blocking_title">Ad Blocking</string>
+    <string name="ad_blocking_yt_desc">Remove intrusive video &amp; banner ads on YouTube</string>
+    <string name="https_upgrade_title">HTTPS Upgrade</string>
+    <string name="https_upgrade_desc">Force secure encrypted connections (%1$d upgraded)</string>
+    <string name="strip_params_title">Strip Tracking Parameters</string>
+    <string name="strip_params_desc">Remove utm_*, fbclid, gclid from links</string>
+    <string name="gpc_title">Global Privacy Control (GPC)</string>
+    <string name="gpc_desc">Signal sites not to sell or share your personal data</string>
+    <string name="ad_attribution_title">Privacy-Preserving Ad Attribution</string>
+    <string name="ad_attribution_desc">Allow limited conversion measurement (%1$d active)</string>
+    <string name="recent_blocked_title">Recent Blocked Requests</string>
+    <string name="clear_logs">Clear Logs</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_general">GENERAL</string>
+    <string name="section_appearance">APPEARANCE</string>
+    <string name="section_privacy_security">PRIVACY &amp; SECURITY</string>
+    <string name="section_languages">LANGUAGES</string>
+    <string name="section_about">ABOUT</string>
+
+    <string name="search_engine_title">Search engine</string>
+    <string name="default_browser_title">Default browser</string>
+    <string name="default_browser_subtitle">Set CAMELO as default app</string>
+    <string name="address_bar_position_title">Address bar position</string>
+    <string name="address_bar_top">Top</string>
+    <string name="address_bar_bottom">Bottom</string>
+
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dark_mode_title">Dark mode</string>
+    <string name="font_size_title">Font size</string>
+    <string name="font_size_small">Small (85%)</string>
+    <string name="font_size_medium">Medium (100%)</string>
+    <string name="font_size_large">Large (115%)</string>
+    <string name="font_size_xlarge">Extra Large (130%)</string>
+    <string name="rtl_toggle_title">RTL / LTR layout toggle</string>
+    <string name="rtl_toggle_subtitle_rtl">Right-to-left interface direction</string>
+    <string name="rtl_toggle_subtitle_ltr">Left-to-right interface direction</string>
+
+    <string name="language_title">Language</string>
+    <string name="language_system">System Default</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية (Arabic)</string>
+
+    <string name="clear_browsing_data_title">Clear browsing data</string>
+    <string name="clear_browsing_data_subtitle">History, cookies, cache</string>
+    <string name="fireproof_sites_title">Fireproof sites</string>
+    <string name="fireproof_none">No sites excluded from clearing</string>
+    <string name="fireproof_count">%1$d site(s) excluded from clearing</string>
+    <string name="auto_clear_on_exit_title">Auto-clear data on exit</string>
+    <string name="auto_clear_on_exit_subtitle">Clear cookies and storage when CAMELO closes</string>
+    <string name="camelo_player_title">Camelo Player</string>
+    <string name="camelo_player_subtitle">Open YouTube videos without ads or feed recommendations</string>
+    <string name="camelo_player_mode_setting">Open YouTube Videos in Camelo Player</string>
+    <string name="camelo_player_new_tab_setting">Open Camelo Player in a new tab</string>
+    <string name="camelo_player_new_tab_subtitle">Keep the original page open in the previous tab</string>
+    <string name="mode_always">Always</string>
+    <string name="mode_ask_every_time">Ask Every Time</string>
+    <string name="mode_ask_short">Ask</string>
+    <string name="mode_never">Never</string>
+    <string name="mode_off_short">Off</string>
+    <string name="segment_skip_title">Skip Sponsored Content</string>
+
+    <string name="about_camelo_title">About CAMELO</string>
+    <string name="version_label">Version v1.0.0</string>
+    <string name="developer_credit_label">Developer: Malek Hassan Ashour</string>
+    <string name="upstream_attribution_title">Open-Source Attribution</string>
+    <string name="upstream_attribution_body">CAMELO v1.0.0 is built by Malek Hassan Ashour and derived from the DuckDuckGo Android open-source browser (Apache License 2.0). Original upstream copyright notices and third-party notices are preserved in LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md.</string>
+
+    <!-- Browser Menu & Fire Dialog -->
+    <string name="menu_back">Back</string>
+    <string name="menu_forward">Forward</string>
+    <string name="menu_refresh">Refresh</string>
+    <string name="menu_add_bookmark">Add Bookmark</string>
+    <string name="menu_remove_bookmark">Remove Bookmark</string>
+    <string name="menu_add_favorite">Add to Shortcuts</string>
+    <string name="menu_watch_on_youtube">Watch on YouTube</string>
+    <string name="menu_find_in_page">Find in Page</string>
+    <string name="menu_desktop_site">Desktop Site</string>
+    <string name="menu_mobile_site">Mobile Site</string>
+    <string name="menu_share_page">Share Page</string>
+    <string name="menu_fireproof_site">Fireproof This Site</string>
+    <string name="menu_remove_fireproof">Remove Fireproofing</string>
+    <string name="menu_enable_privacy">Enable Privacy Protection</string>
+    <string name="menu_disable_privacy">Disable Privacy Protection</string>
+    <string name="menu_delete_tabs_data">Delete Tabs and Data</string>
+    <string name="fire_dialog_title">Delete tabs and site data?</string>
+    <string name="fire_dialog_desc_plain">This closes all open tabs and clears browsing history, cookies, and site storage.</string>
+    <string name="fire_dialog_desc_fireproof">All open tabs and browsing data will be cleared. %1$d Fireproof site(s) will remain signed in.</string>
+    <string name="delete_this_tab">Delete This Tab</string>
+    <string name="delete_all">Delete All</string>
+    <string name="burning_tabs_data">Clearing tabs &amp; site data…</string>
+
+    <!-- Camelo Player & Segment Skip -->
+    <string name="watch_in_camelo_player_title">Watch in Camelo Player?</string>
+    <string name="watch_in_camelo_player_desc">Play without targeted ads or feed recommendations.</string>
+    <string name="watch_on_youtube">Watch on YouTube</string>
+    <string name="turn_on_camelo_player">Turn On Camelo Player</string>
+    <string name="sponsored_segment">Sponsored segment</string>
+    <string name="skipped_sponsor">Skipped sponsor</string>
+    <string name="skip_action">Skip</string>
+    <string name="undo_skip">Undo Skip</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="find_in_page_hint">Find in page</string>
+</resources>

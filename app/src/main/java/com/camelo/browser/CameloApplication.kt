@@ -1,0 +1,26 @@
+package com.camelo.browser
+
+import android.app.Application
+import com.camelo.browser.data.downloads.DownloadController
+import com.camelo.browser.data.local.CameloDatabase
+import com.camelo.browser.data.local.CameloRepository
+import com.camelo.browser.data.preferences.PrivacyPreferencesRepository
+import com.camelo.browser.privacy.AdClickAttributionManager
+
+class AppContainer(application: Application) {
+    val database: CameloDatabase = CameloDatabase.getInstance(application)
+    val repository: CameloRepository = CameloRepository(database.cameloDao())
+    val preferencesRepository: PrivacyPreferencesRepository = PrivacyPreferencesRepository(application)
+    val adClickAttributionManager: AdClickAttributionManager = AdClickAttributionManager()
+    val downloadController: DownloadController = DownloadController(application, repository)
+}
+
+class CameloApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}

@@ -1,0 +1,373 @@
+package com.camelo.browser
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.camelo.browser.data.preferences.AppLanguage
+import com.camelo.browser.data.preferences.LayoutDirectionOverride
+import com.camelo.browser.ui.browser.BrowserMenuSheet
+import com.camelo.browser.ui.browser.BrowserScreen
+import com.camelo.browser.ui.browser.BrowserViewModel
+import com.camelo.browser.ui.browser.FireConfirmationSheet
+import com.camelo.browser.ui.library.BookmarksAndHistoryScreen
+import com.camelo.browser.ui.library.DownloadsScreen
+import com.camelo.browser.ui.navigation.AdBlockingSettingsRoute
+import com.camelo.browser.ui.navigation.BookmarksRoute
+import com.camelo.browser.ui.navigation.BrowserRoute
+import com.camelo.browser.ui.navigation.DownloadsRoute
+import com.camelo.browser.ui.navigation.CameloPlayerSettingsRoute
+import com.camelo.browser.ui.navigation.FireproofSitesRoute
+import com.camelo.browser.ui.navigation.PrivacyCenterRoute
+import com.camelo.browser.ui.navigation.SettingsRoute
+import com.camelo.browser.ui.navigation.TabSwitcherRoute
+import com.camelo.browser.ui.settings.AdBlockingSettingsScreen
+import com.camelo.browser.ui.settings.CameloPlayerSettingsScreen
+import com.camelo.browser.ui.settings.FireproofSitesScreen
+import com.camelo.browser.ui.settings.PrivacyCenterScreen
+import com.camelo.browser.ui.settings.SettingsScreen
+import com.camelo.browser.ui.tabs.TabSwitcherScreen
+import com.camelo.browser.ui.theme.CameloTheme
+import java.util.Locale
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: BrowserViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        handleIncomingIntent(intent)
+
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val navController = rememberNavController()
+            val baseContext = LocalContext.current
+
+            val localizedContext = remember(baseContext, uiState.settings.appLanguage) {
+                createLocalizedContext(baseContext, uiState.settings.appLanguage)
+            }
+
+            val resolvedDirection = when (uiState.settings.layoutDirectionOverride) {
+                LayoutDirectionOverride.RTL -> LayoutDirection.Rtl
+                LayoutDirectionOverride.LTR -> LayoutDirection.Ltr
+                LayoutDirectionOverride.AUTO -> {
+                    if (localizedContext.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) {
+                        LayoutDirection.Rtl
+                    } else {
+                        LayoutDirection.Ltr
+                    }
+                }
+            }
+
+            var startLibraryOnHistory by remember { mutableStateOf(false) }
+            var showGlobalMenu by remember { mutableStateOf(false) }
+            var showGlobalFireSheet by remember { mutableStateOf(false) }
+
+            val navigateSingleTop: (Any) -> Unit = { route ->
+                navController.navigate(route) {
+                    launchSingleTop = true
+                }
+            }
+
+            val navigateHome: () -> Unit = {
+                navController.popBackStack(BrowserRoute, inclusive = false)
+            }
+
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalLayoutDirection provides resolvedDirection,
+            ) {
+                CameloTheme(
+                    themeMode = uiState.settings.themeMode,
+                    fontScaleMultiplier = uiState.settings.fontSizePercent / 100f,
+                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = BrowserRoute,
+                    ) {
+                        composable<BrowserRoute> {
+                            BrowserScreen(
+                                uiState = uiState,
+                                viewModel = viewModel,
+                                onOpenTabSwitcher = { navigateSingleTop(TabSwitcherRoute) },
+                                onOpenBookmarks = {
+                                    startLibraryOnHistory = false
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onOpenHistory = {
+                                    startLibraryOnHistory = true
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onOpenDownloads = { navigateSingleTop(DownloadsRoute) },
+                                onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                                onOpenSettings = { navigateSingleTop(SettingsRoute) },
+                                onOpenCameloPlayerSettings = { navigateSingleTop(CameloPlayerSettingsRoute) },
+                            )
+                        }
+
+                        composable<TabSwitcherRoute> {
+                            TabSwitcherScreen(
+                                tabs = uiState.tabs,
+                                activeTabId = uiState.activeTabId,
+                                isProtected = uiState.settings.trackerBlockingEnabled,
+                                onSelectTab = viewModel::selectTab,
+                                onCloseTab = viewModel::closeTab,
+                                onNewTab = { incognito -> viewModel.openNewTab(incognito = incognito) },
+                                onCloseAllTabs = viewModel::closeAllTabs,
+                                onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                                onNavigateHome = navigateHome,
+                                onNavigateBookmarks = {
+                                    startLibraryOnHistory = false
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
+                                onOpenMenu = { showGlobalMenu = true },
+                            )
+                        }
+
+                        composable<BookmarksRoute> {
+                            BookmarksAndHistoryScreen(
+                                bookmarks = uiState.bookmarks,
+                                history = uiState.history,
+                                tabCount = uiState.tabs.size,
+                                isProtected = uiState.settings.trackerBlockingEnabled,
+                                initialShowHistory = startLibraryOnHistory,
+                                onOpenUrl = { url -> viewModel.navigateActiveTab(url) },
+                                onSaveBookmark = viewModel::saveBookmark,
+                                onToggleFavorite = viewModel::toggleFavorite,
+                                onDeleteBookmark = viewModel::deleteBookmark,
+                                onDeleteHistoryItem = viewModel::deleteHistoryItem,
+                                onClearAllHistory = viewModel::clearAllHistory,
+                                onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                                onNavigateHome = navigateHome,
+                                onNavigateTabs = { navigateSingleTop(TabSwitcherRoute) },
+                                onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
+                                onOpenMenu = { showGlobalMenu = true },
+                            )
+                        }
+
+                        composable<DownloadsRoute> {
+                            DownloadsScreen(
+                                downloads = uiState.downloads,
+                                tabCount = uiState.tabs.size,
+                                isProtected = uiState.settings.trackerBlockingEnabled,
+                                onOpenDownload = viewModel::openDownload,
+                                onShareDownload = viewModel::shareDownload,
+                                onRetryDownload = viewModel::retryDownload,
+                                onRemoveDownload = viewModel::removeDownload,
+                                onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                                onNavigateHome = navigateHome,
+                                onNavigateTabs = { navigateSingleTop(TabSwitcherRoute) },
+                                onNavigateBookmarks = {
+                                    startLibraryOnHistory = false
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onOpenMenu = { showGlobalMenu = true },
+                            )
+                        }
+
+                        composable<PrivacyCenterRoute> {
+                            PrivacyCenterScreen(
+                                settings = uiState.settings,
+                                totalTrackersBlocked = uiState.totalTrackersBlocked,
+                                recentLogs = uiState.recentTrackerLogs,
+                                tabCount = uiState.tabs.size,
+                                disabledUntilRelaunch = uiState.adBlockingDisabledUntilRelaunch,
+                                onSetTrackerBlocking = viewModel::setTrackerBlocking,
+                                onSetYouTubeAdBlocking = viewModel::setYouTubeAdBlocking,
+                                onSetHttpsUpgrade = viewModel::setHttpsUpgrade,
+                                onSetStripTrackingParams = viewModel::setStripTrackingParams,
+                                onSetGpcEnabled = viewModel::setGpcEnabled,
+                                onSetAdClickAttribution = viewModel::setAdClickAttribution,
+                                onClearTrackerLogs = viewModel::clearTrackerLogs,
+                                onNavigateHome = navigateHome,
+                                onNavigateTabs = { navigateSingleTop(TabSwitcherRoute) },
+                                onNavigateBookmarks = {
+                                    startLibraryOnHistory = false
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
+                                onOpenMenu = { showGlobalMenu = true },
+                                onOpenAdBlockingSettings = { navigateSingleTop(AdBlockingSettingsRoute) },
+                            )
+                        }
+
+                        composable<SettingsRoute> {
+                            SettingsScreen(
+                                settings = uiState.settings,
+                                fireproofCount = uiState.fireproofDomains.size,
+                                tabCount = uiState.tabs.size,
+                                onSetSearchEngine = viewModel::setSearchEngine,
+                                onSetThemeMode = viewModel::setThemeMode,
+                                onSetOmnibarPosition = viewModel::setOmnibarPosition,
+                                onSetFontSizePercent = viewModel::setFontSizePercent,
+                                onSetAppLanguage = viewModel::setAppLanguage,
+                                onSetLayoutDirectionOverride = viewModel::setLayoutDirectionOverride,
+                                onSetAutoClearOnExit = viewModel::setAutoClearOnExit,
+                                onOpenFireDialog = { showGlobalFireSheet = true },
+                                onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                                onOpenAdBlocking = { navigateSingleTop(AdBlockingSettingsRoute) },
+                                onOpenCameloPlayer = { navigateSingleTop(CameloPlayerSettingsRoute) },
+                                onOpenFireproofSites = { navigateSingleTop(FireproofSitesRoute) },
+                                onNavigateHome = navigateHome,
+                                onNavigateTabs = { navigateSingleTop(TabSwitcherRoute) },
+                                onNavigateBookmarks = {
+                                    startLibraryOnHistory = false
+                                    navigateSingleTop(BookmarksRoute)
+                                },
+                                onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
+                                onOpenMenu = { showGlobalMenu = true },
+                            )
+                        }
+
+                        composable<AdBlockingSettingsRoute> {
+                            AdBlockingSettingsScreen(
+                                settings = uiState.settings,
+                                disabledUntilRelaunch = uiState.adBlockingDisabledUntilRelaunch,
+                                onToggleYouTubeAdBlocking = viewModel::setYouTubeAdBlocking,
+                                onSetSegmentSkipMode = viewModel::setSegmentSkipMode,
+                                onOpenCameloPlayerSettings = { navigateSingleTop(CameloPlayerSettingsRoute) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<CameloPlayerSettingsRoute> {
+                            CameloPlayerSettingsScreen(
+                                settings = uiState.settings,
+                                onSetCameloPlayerMode = viewModel::setCameloPlayerMode,
+                                onSetOpenInNewTab = viewModel::setCameloPlayerOpenInNewTab,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<FireproofSitesRoute> {
+                            FireproofSitesScreen(
+                                sites = uiState.fireproofSites,
+                                onAddSite = viewModel::addFireproofSite,
+                                onRemoveSite = viewModel::removeFireproofSite,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                    }
+
+                    if (showGlobalMenu) {
+                        val activeTab = uiState.activeTab
+                        val activeHost = activeTab?.displayHost?.lowercase()?.removePrefix("www.") ?: ""
+                        BrowserMenuSheet(
+                            activeTab = activeTab,
+                            isBookmarked = activeTab != null && !activeTab.isNewTabPage &&
+                                uiState.bookmarks.any { it.url == activeTab.url },
+                            isFireproof = activeHost.isNotBlank() && activeHost in uiState.fireproofDomains,
+                            isSiteProtected = uiState.settings.trackerBlockingEnabled && activeHost !in uiState.whitelistedDomains,
+                            isYouTubeAdBlockingEffective = uiState.isYouTubeAdBlockingEffective,
+                            onDismiss = { showGlobalMenu = false },
+                            onBack = { viewModel.goBack() },
+                            onForward = viewModel::goForward,
+                            onReload = viewModel::reloadOrStop,
+                            onNewTab = {
+                                viewModel.openNewTab(incognito = false)
+                                navigateHome()
+                            },
+                            onNewIncognitoTab = {
+                                viewModel.openNewTab(incognito = true)
+                                navigateHome()
+                            },
+                            onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
+                            onOpenSettings = { navigateSingleTop(SettingsRoute) },
+                            onToggleBookmark = { viewModel.toggleBookmarkForActiveTab(asFavorite = false) },
+                            onAddFavorite = { viewModel.toggleBookmarkForActiveTab(asFavorite = true) },
+                            onOpenBookmarks = {
+                                startLibraryOnHistory = false
+                                navigateSingleTop(BookmarksRoute)
+                            },
+                            onOpenHistory = {
+                                startLibraryOnHistory = true
+                                navigateSingleTop(BookmarksRoute)
+                            },
+                            onOpenDownloads = { navigateSingleTop(DownloadsRoute) },
+                            onOpenFindInPage = {
+                                viewModel.openFindInPage()
+                                navigateHome()
+                            },
+                            onToggleDesktopSite = viewModel::toggleDesktopMode,
+                            onSharePage = {
+                                val url = activeTab?.url ?: return@BrowserMenuSheet
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, activeTab.title)
+                                    putExtra(Intent.EXTRA_TEXT, url)
+                                }
+                                baseContext.startActivity(Intent.createChooser(shareIntent, "Share page"))
+                            },
+                            onToggleFireproof = viewModel::toggleFireproofActiveSite,
+                            onTogglePrivacyProtection = viewModel::toggleActiveSitePrivacyProtection,
+                            onWatchOnYouTube = viewModel::watchOnYouTubeFromCameloPlayer,
+                            onYouTubeAdBlockingAlwaysOn = { viewModel.setYouTubeAdBlocking(true) },
+                            onYouTubeAdBlockingDisableSession = viewModel::disableYouTubeAdBlockingUntilRelaunch,
+                            onYouTubeAdBlockingAlwaysOff = { viewModel.setYouTubeAdBlocking(false) },
+                            onOpenFireDialog = { showGlobalFireSheet = true },
+                        )
+                    }
+
+                    if (showGlobalFireSheet) {
+                        FireConfirmationSheet(
+                            canDeleteSingleTab = uiState.activeTab?.isNewTabPage == false,
+                            fireproofCount = uiState.fireproofDomains.size,
+                            onDismiss = { showGlobalFireSheet = false },
+                            onDeleteThisTab = {
+                                viewModel.deleteThisTab()
+                                navigateHome()
+                            },
+                            onDeleteAll = {
+                                viewModel.burnAllTabsAndData()
+                                navigateHome()
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val url = intent.dataString ?: return
+            viewModel.navigateActiveTab(url, inNewTab = true)
+        }
+    }
+
+    private fun createLocalizedContext(base: Context, language: AppLanguage): Context {
+        val targetLocale = when (language) {
+            AppLanguage.SYSTEM -> return base
+            AppLanguage.ENGLISH -> Locale.forLanguageTag("en")
+            AppLanguage.ARABIC -> Locale.forLanguageTag("ar")
+        }
+        val config = Configuration(base.resources.configuration)
+        config.setLocale(targetLocale)
+        config.setLayoutDirection(targetLocale)
+        return base.createConfigurationContext(config)
+    }
+}

@@ -1,0 +1,1055 @@
+package com.camelo.browser.ui.browser
+
+import android.app.Application
+import android.os.Handler
+import android.os.Looper
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.camelo.browser.CameloApplication
+import com.camelo.browser.data.local.BlockedTrackerLogEntity
+import com.camelo.browser.data.local.BookmarkEntity
+import com.camelo.browser.data.local.DownloadEntity
+import com.camelo.browser.data.local.FireproofSiteEntity
+import com.camelo.browser.data.local.HistoryEntity
+import com.camelo.browser.data.preferences.AppLanguage
+import com.camelo.browser.data.preferences.CameloPlayerMode
+import com.camelo.browser.data.preferences.LayoutDirectionOverride
+import com.camelo.browser.data.preferences.OmnibarPosition
+import com.camelo.browser.data.preferences.PrivacySettings
+import com.camelo.browser.data.preferences.SearchEngine
+import com.camelo.browser.data.preferences.SegmentSkipMode
+import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
+import com.camelo.browser.privacy.TrackerMatch
+import com.camelo.browser.privacy.UrlClassifier
+import com.camelo.browser.ui.theme.AppThemeMode
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+data class BrowserUiState(
+    val tabs: List<BrowserTab> = emptyList(),
+    val activeTabId: String = "",
+    val settings: PrivacySettings = PrivacySettings(),
+    val adBlockingDisabledUntilRelaunch: Boolean = false,
+    val bookmarks: List<BookmarkEntity> = emptyList(),
+    val favorites: List<BookmarkEntity> = emptyList(),
+    val history: List<HistoryEntity> = emptyList(),
+    val downloads: List<DownloadEntity> = emptyList(),
+    val fireproofSites: List<FireproofSiteEntity> = emptyList(),
+    val fireproofDomains: Set<String> = emptySet(),
+    val whitelistedDomains: Set<String> = emptySet(),
+    val totalTrackersBlocked: Int = 0,
+    val recentTrackerLogs: List<BlockedTrackerLogEntity> = emptyList(),
+    val omnibarInput: String = "",
+    val isOmnibarFocused: Boolean = false,
+    val suggestions: List<OmnibarSuggestion> = emptyList(),
+    val isFireAnimating: Boolean = false,
+    val findInPageQuery: String = "",
+    val isFindInPageVisible: Boolean = false,
+    val findMatchIndex: Int = 0,
+    val findMatchTotal: Int = 0,
+    val cameloPlayerOffer: CameloPlayerOverlayOffer? = null,
+    val segmentPrompt: SegmentPromptState? = null,
+    val snackbarMessage: String? = null,
+) {
+    val activeTab: BrowserTab?
+        get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
+
+    val isYouTubeAdBlockingEffective: Boolean
+        get() = !adBlockingDisabledUntilRelaunch &&
+            settings.youtubeAdBlockingSetting != YouTubeAdBlockingSetting.USER_DISABLED
+}
+
+class BrowserViewModel(application: Application) : AndroidViewModel(application), WebViewEventListener {
+
+    private val container = (application as CameloApplication).container
+    private val repository = container.repository
+    private val prefs = container.preferencesRepository
+    private val adClickManager = container.adClickAttributionManager
+    private val downloadController = container.downloadController
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val initialTabId = UUID.randomUUID().toString()
+    private val _tabs = MutableStateFlow(listOf(BrowserTab(id = initialTabId)))
+    private val _activeTabId = MutableStateFlow(initialTabId)
+    private val _omnibarInput = MutableStateFlow("")
+    private val _isOmnibarFocused = MutableStateFlow(false)
+    private val _suggestions = MutableStateFlow<List<OmnibarSuggestion>>(emptyList())
+    private val _isFireAnimating = MutableStateFlow(false)
+    private val _findInPageVisible = MutableStateFlow(false)
+    private val _findInPageQuery = MutableStateFlow("")
+    private val _findMatches = MutableStateFlow(0 to 0)
+    private val _cameloPlayerOffer = MutableStateFlow<CameloPlayerOverlayOffer?>(null)
+    private val _segmentPrompt = MutableStateFlow<SegmentPromptState?>(null)
+    private val _snackbarMessage = MutableStateFlow<String?>(null)
+
+    private var forceYouTubeOnce = false
+    private val suppressedSegmentStarts = mutableSetOf<Int>()
+
+    private val latestSettings = MutableStateFlow(PrivacySettings())
+    private val latestAdBlockingDisabledSession = MutableStateFlow(false)
+    private val latestWhitelist = MutableStateFlow<Set<String>>(emptySet())
+
+    val webViewRegistry = WebViewRegistry(
+        context = application,
+        listener = this,
+        snapshotProvider = {
+            val s = latestSettings.value
+            val sessionDisabled = latestAdBlockingDisabledSession.value
+            PrivacyRuntimeSnapshot(
+                trackerBlockingEnabled = s.trackerBlockingEnabled,
+                whitelistedDomains = latestWhitelist.value,
+                youTubeAdBlockingActive = !sessionDisabled &&
+                    s.youtubeAdBlockingSetting != YouTubeAdBlockingSetting.USER_DISABLED,
+                segmentSkipModeName = s.segmentSkipMode.name,
+                gpcEnabled = s.gpcEnabled,
+                textZoomPercent = s.fontSizePercent,
+                isExemption = { docUrl, reqUrl ->
+                    if (!s.adClickAttributionEnabled) {
+                        false
+                    } else {
+                        val exempt = adClickManager.isExemption(docUrl, reqUrl)
+                        if (exempt) {
+                            viewModelScope.launch { prefs.incrementAdAttributionCount() }
+                        }
+                        exempt
+                    }
+                },
+                onDetectAdClick = { url, isMain ->
+                    if (s.adClickAttributionEnabled) adClickManager.detectAdClick(url, isMain)
+                },
+                onDetectAdDomain = { url ->
+                    if (s.adClickAttributionEnabled) adClickManager.detectAdDomain(url)
+                },
+            )
+        },
+    )
+
+    private val dataFlow = combine(
+        repository.bookmarks,
+        repository.favorites,
+        repository.history,
+        repository.downloads,
+        repository.fireproofSites,
+        repository.whitelistedDomains,
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        DataBundle(
+            bookmarks = values[0] as List<BookmarkEntity>,
+            favorites = values[1] as List<BookmarkEntity>,
+            history = values[2] as List<HistoryEntity>,
+            downloads = values[3] as List<DownloadEntity>,
+            fireproof = values[4] as List<FireproofSiteEntity>,
+            whitelist = values[5] as Set<String>,
+        )
+    }
+
+    private val telemetryFlow = combine(
+        repository.totalTrackersBlocked,
+        repository.recentTrackerLogs,
+        prefs.settingsFlow,
+        prefs.adBlockingDisabledUntilRelaunch,
+    ) { totalBlocked, logs, settings, sessionDisabled ->
+        TelemetryBundle(totalBlocked, logs, settings, sessionDisabled)
+    }
+
+    private val chromeFlow = combine(
+        _tabs,
+        _activeTabId,
+        _omnibarInput,
+        _isOmnibarFocused,
+        _suggestions,
+    ) { tabs, activeId, input, focused, suggestions ->
+        ChromeBundle(tabs, activeId, input, focused, suggestions)
+    }
+
+    private val overlayFlow = combine(
+        _isFireAnimating,
+        _findInPageVisible,
+        _findInPageQuery,
+        _findMatches,
+        _cameloPlayerOffer,
+        _segmentPrompt,
+        _snackbarMessage,
+    ) { values ->
+        OverlayBundle(
+            isFireAnimating = values[0] as Boolean,
+            isFindVisible = values[1] as Boolean,
+            findQuery = values[2] as String,
+            findMatches = values[3] as Pair<Int, Int>,
+            cameloPlayerOffer = values[4] as CameloPlayerOverlayOffer?,
+            segmentPrompt = values[5] as SegmentPromptState?,
+            snackbarMessage = values[6] as String?,
+        )
+    }
+
+    val uiState: StateFlow<BrowserUiState> = combine(
+        chromeFlow,
+        dataFlow,
+        telemetryFlow,
+        overlayFlow,
+    ) { chrome, data, telemetry, overlay ->
+        latestSettings.value = telemetry.settings
+        latestAdBlockingDisabledSession.value = telemetry.sessionDisabled
+        latestWhitelist.value = data.whitelist
+
+        BrowserUiState(
+            tabs = chrome.tabs,
+            activeTabId = chrome.activeId,
+            settings = telemetry.settings,
+            adBlockingDisabledUntilRelaunch = telemetry.sessionDisabled,
+            bookmarks = data.bookmarks,
+            favorites = data.favorites,
+            history = data.history,
+            downloads = data.downloads,
+            fireproofSites = data.fireproof,
+            fireproofDomains = data.fireproof.map { it.domain.lowercase() }.toSet(),
+            whitelistedDomains = data.whitelist,
+            totalTrackersBlocked = telemetry.totalBlocked,
+            recentTrackerLogs = telemetry.logs,
+            omnibarInput = chrome.input,
+            isOmnibarFocused = chrome.focused,
+            suggestions = chrome.suggestions,
+            isFireAnimating = overlay.isFireAnimating,
+            findInPageQuery = overlay.findQuery,
+            isFindInPageVisible = overlay.isFindVisible,
+            findMatchIndex = overlay.findMatches.first,
+            findMatchTotal = overlay.findMatches.second,
+            cameloPlayerOffer = overlay.cameloPlayerOffer,
+            segmentPrompt = overlay.segmentPrompt,
+            snackbarMessage = overlay.snackbarMessage,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = BrowserUiState(tabs = _tabs.value, activeTabId = initialTabId),
+    )
+
+    init {
+        adClickManager.setActiveTabId(initialTabId)
+        viewModelScope.launch {
+            val initialBookmarks = repository.bookmarks.first()
+            repository.seedInitialFavoritesIfEmpty(initialBookmarks)
+            downloadController.startPollingIfNeeded()
+        }
+    }
+
+    // Navigation & Omnibar
+    fun onOmnibarFocusChanged(focused: Boolean) {
+        _isOmnibarFocused.value = focused
+        if (focused) {
+            val active = uiState.value.activeTab
+            val seedText = if (active == null || active.isNewTabPage) "" else active.url
+            _omnibarInput.value = seedText
+            refreshSuggestions(seedText)
+        } else {
+            _suggestions.value = emptyList()
+        }
+    }
+
+    fun onOmnibarInputChanged(newText: String) {
+        _omnibarInput.value = newText
+        refreshSuggestions(newText)
+    }
+
+    private fun refreshSuggestions(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            _suggestions.value = emptyList()
+            return
+        }
+        val settings = latestSettings.value
+        viewModelScope.launch {
+            val results = mutableListOf<OmnibarSuggestion>()
+            val resolved = UrlClassifier.resolveInputToUrl(
+                rawInput = trimmed,
+                httpsUpgrade = settings.httpsUpgradeEnabled,
+                searchEngine = settings.searchEngine,
+            )
+            if (!trimmed.contains(' ') && trimmed.contains('.')) {
+                results.add(OmnibarSuggestion.DirectUrl(resolved))
+            }
+            results.add(OmnibarSuggestion.SearchQuery(trimmed, settings.searchEngine))
+
+            val matchingBookmarks = uiState.value.bookmarks
+                .filter {
+                    it.title.contains(trimmed, ignoreCase = true) ||
+                        it.url.contains(trimmed, ignoreCase = true)
+                }
+                .take(3)
+                .map { OmnibarSuggestion.BookmarkMatch(it.title, it.url) }
+            results.addAll(matchingBookmarks)
+
+            val historyMatches = repository.searchHistory(trimmed)
+                .filter { h -> matchingBookmarks.none { it.url == h.url } }
+                .take(4)
+                .map { OmnibarSuggestion.HistoryMatch(it.title, it.url) }
+            results.addAll(historyMatches)
+
+            _suggestions.value = results
+        }
+    }
+
+    fun submitOmnibar(rawInput: String = _omnibarInput.value) {
+        val settings = latestSettings.value
+        val resolved = UrlClassifier.resolveInputToUrl(
+            rawInput = rawInput,
+            httpsUpgrade = settings.httpsUpgradeEnabled,
+            searchEngine = settings.searchEngine,
+        )
+        _isOmnibarFocused.value = false
+        _suggestions.value = emptyList()
+        navigateActiveTab(resolved)
+    }
+
+    fun navigateActiveTab(rawUrl: String, inNewTab: Boolean = false, incognito: Boolean = false) {
+        var targetUrl = rawUrl
+        val settings = latestSettings.value
+
+        if (settings.httpsUpgradeEnabled && targetUrl.startsWith("http://", ignoreCase = true)) {
+            val host = UrlClassifier.extractHost(targetUrl)
+            if (host != null && host != "localhost" && host != "127.0.0.1") {
+                targetUrl = "https://" + targetUrl.substring(7)
+                viewModelScope.launch { prefs.incrementEncryptedUpgrades() }
+            }
+        }
+
+        if (settings.stripTrackingParamsEnabled) {
+            val (cleaned, _) = UrlClassifier.stripTrackingParams(targetUrl)
+            targetUrl = cleaned
+        }
+
+        val ytVideoId = UrlClassifier.extractYouTubeVideoId(targetUrl)
+        if (ytVideoId != null && !forceYouTubeOnce) {
+            if (targetUrl.startsWith("camelo://player/", ignoreCase = true) ||
+                targetUrl.startsWith("duck://player/", ignoreCase = true)
+            ) {
+                openCameloPlayerForVideo(ytVideoId, inNewTab = inNewTab)
+                return
+            }
+            when (settings.cameloPlayerMode) {
+                CameloPlayerMode.ALWAYS -> {
+                    openCameloPlayerForVideo(ytVideoId, inNewTab = settings.cameloPlayerOpenInNewTab || inNewTab)
+                    return
+                }
+                CameloPlayerMode.ASK_EVERY_TIME -> {
+                    val tabId = if (inNewTab) createTabInternal(incognito = incognito) else _activeTabId.value
+                    _cameloPlayerOffer.value = CameloPlayerOverlayOffer(
+                        tabId = tabId,
+                        videoId = ytVideoId,
+                        originalUrl = targetUrl,
+                    )
+                }
+                CameloPlayerMode.NEVER -> Unit
+            }
+        } else {
+            forceYouTubeOnce = false
+        }
+
+        val tabId = if (inNewTab) createTabInternal(incognito = incognito) else _activeTabId.value
+        loadUrlInTab(tabId, targetUrl, isCameloPlayer = false, cameloPlayerVideoId = null)
+    }
+
+    fun openCameloPlayerForVideo(videoId: String, inNewTab: Boolean = false) {
+        _cameloPlayerOffer.value = null
+        val tabId = if (inNewTab) createTabInternal() else _activeTabId.value
+        val embedUrl = UrlClassifier.buildCameloPlayerEmbedUrl(videoId)
+        loadUrlInTab(
+            tabId = tabId,
+            url = embedUrl,
+            displayUrlOverride = UrlClassifier.buildCameloPlayerUrl(videoId),
+            isCameloPlayer = true,
+            cameloPlayerVideoId = videoId,
+        )
+    }
+
+    fun dismissCameloPlayerOffer() {
+        _cameloPlayerOffer.value = null
+    }
+
+    fun watchOnYouTubeFromCameloPlayer(videoId: String) {
+        forceYouTubeOnce = true
+        _cameloPlayerOffer.value = null
+        navigateActiveTab(UrlClassifier.buildYouTubeWatchUrl(videoId))
+    }
+
+    private fun loadUrlInTab(
+        tabId: String,
+        url: String,
+        displayUrlOverride: String? = null,
+        isCameloPlayer: Boolean,
+        cameloPlayerVideoId: String?,
+    ) {
+        suppressedSegmentStarts.clear()
+        _segmentPrompt.value = null
+        _tabs.update { list ->
+            list.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(
+                        url = displayUrlOverride ?: url,
+                        isNewTabPage = false,
+                        isLoading = true,
+                        progress = 10,
+                        isCameloPlayer = isCameloPlayer,
+                        cameloPlayerVideoId = cameloPlayerVideoId,
+                        trackersBlockedOnPage = emptyList(),
+                    )
+                } else {
+                    tab
+                }
+            }
+        }
+        val tab = _tabs.value.firstOrNull { it.id == tabId }
+        val webView = webViewRegistry.getOrCreate(
+            tabId = tabId,
+            desktopMode = tab?.isDesktopMode == true,
+            isIncognito = tab?.isIncognito == true,
+        )
+        webView.loadUrl(url)
+    }
+
+    // Tab Management
+    fun openNewTab(switchToNew: Boolean = true, incognito: Boolean = false) {
+        val active = uiState.value.activeTab
+        if (!incognito && active != null && active.isNewTabPage && !active.isIncognito && switchToNew) {
+            _isOmnibarFocused.value = false
+            return
+        }
+        val newId = createTabInternal(switchToNew, incognito = incognito)
+        if (switchToNew) {
+            adClickManager.setActiveTabId(newId)
+        }
+    }
+
+    private fun createTabInternal(switchToNew: Boolean = true, incognito: Boolean = false): String {
+        val newId = UUID.randomUUID().toString()
+        _tabs.update { it + BrowserTab(id = newId, isIncognito = incognito) }
+        if (switchToNew) {
+            _activeTabId.value = newId
+            _isOmnibarFocused.value = false
+            _cameloPlayerOffer.value = null
+            _segmentPrompt.value = null
+            closeFindInPage()
+        }
+        return newId
+    }
+
+    fun selectTab(tabId: String) {
+        val previous = uiState.value.activeTab
+        _activeTabId.value = tabId
+        val next = _tabs.value.firstOrNull { it.id == tabId }
+        adClickManager.setActiveTabId(
+            tabId = tabId,
+            url = next?.url,
+            sourceTabId = previous?.id,
+            sourceTabUrl = previous?.url,
+        )
+        _isOmnibarFocused.value = false
+        _cameloPlayerOffer.value = null
+        _segmentPrompt.value = null
+        closeFindInPage()
+    }
+
+    fun closeTab(tabId: String) {
+        webViewRegistry.destroyTab(tabId)
+        adClickManager.clearTabId(tabId)
+        val remaining = _tabs.value.filterNot { it.id == tabId }
+        if (remaining.isEmpty()) {
+            val freshId = UUID.randomUUID().toString()
+            _tabs.value = listOf(BrowserTab(id = freshId))
+            _activeTabId.value = freshId
+            adClickManager.setActiveTabId(freshId)
+        } else {
+            _tabs.value = remaining
+            if (_activeTabId.value == tabId) {
+                _activeTabId.value = remaining.last().id
+                adClickManager.setActiveTabId(remaining.last().id, remaining.last().url)
+            }
+        }
+    }
+
+    fun closeAllTabs() {
+        webViewRegistry.destroyAll()
+        adClickManager.clearAll()
+        val freshId = UUID.randomUUID().toString()
+        _tabs.value = listOf(BrowserTab(id = freshId))
+        _activeTabId.value = freshId
+        adClickManager.setActiveTabId(freshId)
+    }
+
+    // Browser Navigation Actions
+    fun goBack(): Boolean {
+        if (_isOmnibarFocused.value) {
+            _isOmnibarFocused.value = false
+            return true
+        }
+        if (_findInPageVisible.value) {
+            closeFindInPage()
+            return true
+        }
+        val tab = uiState.value.activeTab ?: return false
+        if (tab.isNewTabPage) return false
+        val webView = webViewRegistry.getIfExists(tab.id)
+        return if (webView != null && webView.canGoBack()) {
+            webView.goBack()
+            true
+        } else {
+            resetTabToNewTabPage(tab.id)
+            true
+        }
+    }
+
+    fun goForward() {
+        val tab = uiState.value.activeTab ?: return
+        webViewRegistry.getIfExists(tab.id)?.let {
+            if (it.canGoForward()) it.goForward()
+        }
+    }
+
+    fun reloadOrStop() {
+        val tab = uiState.value.activeTab ?: return
+        if (tab.isNewTabPage) return
+        val webView = webViewRegistry.getIfExists(tab.id) ?: return
+        if (tab.isLoading) {
+            webView.stopLoading()
+            _tabs.update { list -> list.map { if (it.id == tab.id) it.copy(isLoading = false) else it } }
+        } else {
+            webView.reload()
+        }
+    }
+
+    fun toggleDesktopMode() {
+        val tab = uiState.value.activeTab ?: return
+        val nextDesktop = !tab.isDesktopMode
+        _tabs.update { list -> list.map { if (it.id == tab.id) it.copy(isDesktopMode = nextDesktop) else it } }
+        if (!tab.isNewTabPage) {
+            webViewRegistry.updateDesktopMode(tab.id, nextDesktop)
+        }
+        showSnackbar(if (nextDesktop) "Desktop site requested" else "Mobile site restored")
+    }
+
+    private fun resetTabToNewTabPage(tabId: String) {
+        val wasIncognito = _tabs.value.firstOrNull { it.id == tabId }?.isIncognito == true
+        webViewRegistry.destroyTab(tabId)
+        _cameloPlayerOffer.value = null
+        _segmentPrompt.value = null
+        _tabs.update { list ->
+            list.map { if (it.id == tabId) BrowserTab(id = tabId, isIncognito = wasIncognito) else it }
+        }
+    }
+
+    // Find in Page
+    fun openFindInPage() {
+        _findInPageVisible.value = true
+    }
+
+    fun closeFindInPage() {
+        _findInPageVisible.value = false
+        _findInPageQuery.value = ""
+        _findMatches.value = 0 to 0
+        uiState.value.activeTab?.let { tab ->
+            webViewRegistry.getIfExists(tab.id)?.clearMatches()
+        }
+    }
+
+    fun onFindQueryChanged(query: String) {
+        _findInPageQuery.value = query
+        val tab = uiState.value.activeTab ?: return
+        val wv = webViewRegistry.getIfExists(tab.id) ?: return
+        if (query.isEmpty()) {
+            wv.clearMatches()
+            _findMatches.value = 0 to 0
+        } else {
+            wv.findAllAsync(query)
+        }
+    }
+
+    fun findNext(forward: Boolean) {
+        val tab = uiState.value.activeTab ?: return
+        webViewRegistry.getIfExists(tab.id)?.findNext(forward)
+    }
+
+    // Fire Button / Data Clearing
+    fun deleteThisTab() {
+        val tab = uiState.value.activeTab ?: return
+        resetTabToNewTabPage(tab.id)
+        showSnackbar("Tab and session data cleared")
+    }
+
+    fun burnAllTabsAndData() {
+        viewModelScope.launch {
+            _isFireAnimating.value = true
+            _cameloPlayerOffer.value = null
+            _segmentPrompt.value = null
+            closeFindInPage()
+
+            val fireproof = uiState.value.fireproofDomains
+            webViewRegistry.clearBrowserDataPreservingFireproof(fireproof)
+            repository.clearAllHistory()
+            adClickManager.clearAll()
+            closeAllTabs()
+
+            delay(950)
+            _isFireAnimating.value = false
+            val preservedMsg = if (fireproof.isNotEmpty()) {
+                "Tabs & site data cleared (${fireproof.size} Fireproof site${if (fireproof.size > 1) "s" else ""} kept)"
+            } else {
+                "All tabs and site data cleared"
+            }
+            showSnackbar(preservedMsg)
+        }
+    }
+
+    // Bookmarks, History & Fireproof
+    fun toggleBookmarkForActiveTab(asFavorite: Boolean = false) {
+        val tab = uiState.value.activeTab ?: return
+        if (tab.isNewTabPage || tab.url.isBlank()) return
+        viewModelScope.launch {
+            val existing = repository.getBookmarkByUrl(tab.url)
+            if (existing != null && !asFavorite) {
+                repository.deleteBookmark(existing.id)
+                showSnackbar("Bookmark removed")
+            } else {
+                repository.saveBookmark(tab.title, tab.url, isFavorite = asFavorite || (existing?.isFavorite == true))
+                showSnackbar(if (asFavorite) "Added to Shortcuts" else "Bookmark saved")
+            }
+        }
+    }
+
+    fun saveBookmark(title: String, url: String, isFavorite: Boolean) {
+        viewModelScope.launch {
+            repository.saveBookmark(title, url, isFavorite)
+            showSnackbar("Bookmark saved")
+        }
+    }
+
+    fun toggleFavorite(bookmark: BookmarkEntity) {
+        viewModelScope.launch { repository.toggleFavorite(bookmark) }
+    }
+
+    fun deleteBookmark(id: Long) {
+        viewModelScope.launch { repository.deleteBookmark(id) }
+    }
+
+    fun deleteHistoryItem(id: Long) {
+        viewModelScope.launch { repository.deleteHistoryItem(id) }
+    }
+
+    fun clearAllHistory() {
+        viewModelScope.launch {
+            repository.clearAllHistory()
+            showSnackbar("Browsing history cleared")
+        }
+    }
+
+    // Downloads
+    fun openDownload(download: DownloadEntity) {
+        if (!downloadController.openDownload(download)) {
+            showSnackbar("No app available to open ${download.fileName}")
+        }
+    }
+
+    fun shareDownload(download: DownloadEntity) {
+        if (!downloadController.shareDownload(download)) {
+            showSnackbar("Unable to share ${download.fileName}")
+        }
+    }
+
+    fun retryDownload(download: DownloadEntity) {
+        downloadController.retryDownload(download)
+    }
+
+    fun removeDownload(download: DownloadEntity) {
+        downloadController.cancelOrRemove(download)
+    }
+
+    fun toggleFireproofActiveSite() {
+        val host = uiState.value.activeTab?.displayHost?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            val nowFireproof = repository.toggleFireproof(host)
+            showSnackbar(
+                if (nowFireproof) "$host fireproofed" else "Removed $host from Fireproof Sites",
+            )
+        }
+    }
+
+    fun removeFireproofSite(domain: String) {
+        viewModelScope.launch { repository.removeFireproof(domain) }
+    }
+
+    fun addFireproofSite(domain: String) {
+        val cleaned = UrlClassifier.extractHost(domain.trim()) ?: domain.trim()
+        if (cleaned.isNotBlank()) {
+            viewModelScope.launch { repository.toggleFireproof(cleaned) }
+        }
+    }
+
+    fun toggleActiveSitePrivacyProtection() {
+        val tab = uiState.value.activeTab ?: return
+        val host = tab.displayHost.lowercase().removePrefix("www.")
+        if (host.isBlank()) return
+        val currentlyDisabled = host in uiState.value.whitelistedDomains
+        viewModelScope.launch {
+            repository.setSitePrivacyEnabled(host, enabled = currentlyDisabled)
+            webViewRegistry.getIfExists(tab.id)?.reload()
+            showSnackbar(
+                if (currentlyDisabled) "Privacy Protection enabled for $host"
+                else "Privacy Protection disabled for $host",
+            )
+        }
+    }
+
+    // Settings & Appearance
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { prefs.setThemeMode(mode) }
+    }
+
+    fun setOmnibarPosition(position: OmnibarPosition) {
+        viewModelScope.launch { prefs.setOmnibarPosition(position) }
+    }
+
+    fun setSearchEngine(engine: SearchEngine) {
+        viewModelScope.launch { prefs.setSearchEngine(engine) }
+    }
+
+    fun setFontSizePercent(percent: Int) {
+        viewModelScope.launch {
+            prefs.setFontSizePercent(percent)
+            webViewRegistry.applyTextZoomToAll(percent)
+        }
+    }
+
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch { prefs.setAppLanguage(language) }
+    }
+
+    fun setLayoutDirectionOverride(override: LayoutDirectionOverride) {
+        viewModelScope.launch { prefs.setLayoutDirectionOverride(override) }
+    }
+
+    fun setTrackerBlocking(enabled: Boolean) {
+        viewModelScope.launch { prefs.setTrackerBlocking(enabled) }
+    }
+
+    fun setHttpsUpgrade(enabled: Boolean) {
+        viewModelScope.launch { prefs.setHttpsUpgrade(enabled) }
+    }
+
+    fun setStripTrackingParams(enabled: Boolean) {
+        viewModelScope.launch { prefs.setStripTrackingParams(enabled) }
+    }
+
+    fun setGpcEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefs.setGpcEnabled(enabled) }
+    }
+
+    fun setAdClickAttribution(enabled: Boolean) {
+        viewModelScope.launch { prefs.setAdClickAttribution(enabled) }
+    }
+
+    fun setYouTubeAdBlocking(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setYouTubeAdBlockingEnabled(enabled)
+            reloadActiveIfYouTube()
+        }
+    }
+
+    fun disableYouTubeAdBlockingUntilRelaunch() {
+        prefs.disableYouTubeAdBlockingUntilRelaunch()
+        reloadActiveIfYouTube()
+        showSnackbar("YouTube Ad Blocking disabled until relaunch")
+    }
+
+    private fun reloadActiveIfYouTube() {
+        val active = uiState.value.activeTab ?: return
+        if (UrlClassifier.isYouTubeHost(active.url)) {
+            webViewRegistry.getIfExists(active.id)?.reload()
+        }
+    }
+
+    fun setCameloPlayerMode(mode: CameloPlayerMode) {
+        viewModelScope.launch { prefs.setCameloPlayerMode(mode) }
+    }
+
+    fun setCameloPlayerOpenInNewTab(enabled: Boolean) {
+        viewModelScope.launch { prefs.setCameloPlayerOpenInNewTab(enabled) }
+    }
+
+    fun setSegmentSkipMode(mode: SegmentSkipMode) {
+        viewModelScope.launch { prefs.setSegmentSkipMode(mode) }
+    }
+
+    fun setAutoClearOnExit(enabled: Boolean) {
+        viewModelScope.launch { prefs.setAutoClearOnExit(enabled) }
+    }
+
+    fun clearTrackerLogs() {
+        viewModelScope.launch { repository.clearTrackerLogs() }
+    }
+
+    // Segment Skip interactions
+    fun skipSponsoredSegment(endSec: Int) {
+        val tab = uiState.value.activeTab ?: return
+        webViewRegistry.getIfExists(tab.id)?.evaluateJavascript("window.__cameloSeekTo && window.__cameloSeekTo($endSec);", null)
+        _segmentPrompt.value = null
+    }
+
+    fun undoSegmentSkip(startSec: Int) {
+        val tab = uiState.value.activeTab ?: return
+        suppressedSegmentStarts.add(startSec)
+        webViewRegistry.getIfExists(tab.id)?.evaluateJavascript("window.__cameloSeekTo && window.__cameloSeekTo($startSec);", null)
+        _segmentPrompt.value = null
+    }
+
+    fun dismissSegmentPrompt() {
+        _segmentPrompt.value = null
+    }
+
+    fun showSnackbar(message: String) {
+        _snackbarMessage.value = message
+    }
+
+    fun consumeSnackbar() {
+        _snackbarMessage.value = null
+    }
+
+    // WebViewEventListener
+    override fun onPageStarted(tabId: String, url: String) {
+        mainHandler.post {
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId) {
+                        val isCamelo = tab.isCameloPlayer && UrlClassifier.isCameloPlayerUrl(url)
+                        tab.copy(
+                            url = if (isCamelo && tab.cameloPlayerVideoId != null) UrlClassifier.buildCameloPlayerUrl(tab.cameloPlayerVideoId) else url,
+                            isNewTabPage = false,
+                            isLoading = true,
+                            progress = 15,
+                            trackersBlockedOnPage = emptyList(),
+                            adClickExemptionDomain = adClickManager.activeExemptionDomain(tabId),
+                        )
+                    } else {
+                        tab
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onPageFinished(
+        tabId: String,
+        url: String,
+        title: String?,
+        canGoBack: Boolean,
+        canGoForward: Boolean,
+    ) {
+        mainHandler.post {
+            var resolvedTitle = title?.takeIf { it.isNotBlank() }
+            var isIncognito = false
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId) {
+                        isIncognito = tab.isIncognito
+                        val isCamelo = tab.isCameloPlayer && UrlClassifier.isCameloPlayerUrl(url)
+                        val displayTitle = when {
+                            isCamelo -> "Camelo Player"
+                            resolvedTitle != null -> resolvedTitle!!
+                            else -> tab.title
+                        }
+                        resolvedTitle = displayTitle
+                        tab.copy(
+                            title = displayTitle,
+                            url = if (isCamelo && tab.cameloPlayerVideoId != null) UrlClassifier.buildCameloPlayerUrl(tab.cameloPlayerVideoId) else url,
+                            isLoading = false,
+                            progress = 100,
+                            canGoBack = canGoBack,
+                            canGoForward = canGoForward,
+                            adClickExemptionDomain = adClickManager.activeExemptionDomain(tabId),
+                        )
+                    } else {
+                        tab
+                    }
+                }
+            }
+            if (!isIncognito) {
+                viewModelScope.launch {
+                    repository.recordHistory(resolvedTitle ?: url, url)
+                }
+            }
+        }
+    }
+
+    override fun onProgressChanged(tabId: String, progress: Int) {
+        mainHandler.post {
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId) tab.copy(progress = progress, isLoading = progress < 100) else tab
+                }
+            }
+        }
+    }
+
+    override fun onTitleReceived(tabId: String, title: String) {
+        mainHandler.post {
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId && !tab.isCameloPlayer) tab.copy(title = title) else tab
+                }
+            }
+        }
+    }
+
+    override fun onTrackerBlocked(tabId: String, pageHost: String, match: TrackerMatch) {
+        mainHandler.post {
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId) {
+                        val alreadyLogged = tab.trackersBlockedOnPage.any { it.trackerDomain == match.trackerDomain }
+                        val updated = if (alreadyLogged) tab.trackersBlockedOnPage else tab.trackersBlockedOnPage + match
+                        tab.copy(trackersBlockedOnPage = updated)
+                    } else {
+                        tab
+                    }
+                }
+            }
+            viewModelScope.launch {
+                repository.logBlockedTracker(
+                    pageHost = pageHost,
+                    trackerDomain = match.trackerDomain,
+                    companyName = match.companyName,
+                    category = match.category,
+                )
+            }
+        }
+    }
+
+    override fun onShouldOverrideUrl(tabId: String, url: String): Boolean {
+        val settings = latestSettings.value
+        if (url.startsWith("camelo://player/", ignoreCase = true) ||
+            url.startsWith("duck://player/", ignoreCase = true)
+        ) {
+            val videoId = UrlClassifier.extractYouTubeVideoId(url) ?: return false
+            mainHandler.post {
+                openCameloPlayerForVideo(videoId, inNewTab = settings.cameloPlayerOpenInNewTab)
+            }
+            return true
+        }
+        val ytVideoId = UrlClassifier.extractYouTubeVideoId(url)
+        if (ytVideoId != null && !forceYouTubeOnce && settings.cameloPlayerMode == CameloPlayerMode.ALWAYS && !UrlClassifier.isCameloPlayerUrl(url)) {
+            mainHandler.post {
+                openCameloPlayerForVideo(ytVideoId, inNewTab = settings.cameloPlayerOpenInNewTab)
+            }
+            return true
+        }
+        return false
+    }
+
+    override fun onVideoProgress(tabId: String, currentSec: Int, durationSec: Int) {
+        if (tabId != _activeTabId.value) return
+        val mode = latestSettings.value.segmentSkipMode
+        if (mode == SegmentSkipMode.NEVER || durationSec < 40) return
+
+        val segmentStart = (durationSec * 0.15).toInt().coerceIn(10, 45)
+        val segmentEnd = (segmentStart + 20).coerceAtMost(durationSec - 5)
+
+        if (currentSec in segmentStart until segmentEnd && segmentStart !in suppressedSegmentStarts) {
+            mainHandler.post {
+                when (mode) {
+                    SegmentSkipMode.ASK_TO_SKIP -> {
+                        if (_segmentPrompt.value !is SegmentPromptState.AskToSkip) {
+                            _segmentPrompt.value = SegmentPromptState.AskToSkip(segmentStart, segmentEnd)
+                        }
+                    }
+                    SegmentSkipMode.ALWAYS -> {
+                        suppressedSegmentStarts.add(segmentStart)
+                        webViewRegistry.getIfExists(tabId)?.evaluateJavascript(
+                            "window.__cameloSeekTo && window.__cameloSeekTo($segmentEnd);",
+                            null,
+                        )
+                        _segmentPrompt.value = SegmentPromptState.UndoSkip(segmentStart, segmentEnd)
+                    }
+                    SegmentSkipMode.NEVER -> Unit
+                }
+            }
+        }
+    }
+
+    override fun onFindMatchesUpdated(tabId: String, activeOrdinal: Int, numberOfMatches: Int) {
+        mainHandler.post {
+            _findMatches.value = activeOrdinal to numberOfMatches
+        }
+    }
+
+    override fun onDownloadRequested(
+        tabId: String,
+        url: String,
+        userAgent: String,
+        contentDisposition: String?,
+        mimeType: String?,
+        isIncognito: Boolean,
+    ) {
+        val fileName = downloadController.enqueueDownload(
+            url = url,
+            userAgent = userAgent,
+            contentDisposition = contentDisposition,
+            mimeType = mimeType,
+            isIncognito = isIncognito,
+        )
+        mainHandler.post {
+            if (fileName != null) {
+                showSnackbar("Downloading $fileName")
+            } else {
+                showSnackbar("Unable to download link")
+            }
+        }
+    }
+
+    override fun onCleared() {
+        if (latestSettings.value.autoClearOnExit) {
+            webViewRegistry.clearBrowserDataPreservingFireproof(uiState.value.fireproofDomains)
+        }
+        webViewRegistry.destroyAll()
+        super.onCleared()
+    }
+
+    private data class DataBundle(
+        val bookmarks: List<BookmarkEntity>,
+        val favorites: List<BookmarkEntity>,
+        val history: List<HistoryEntity>,
+        val downloads: List<DownloadEntity>,
+        val fireproof: List<FireproofSiteEntity>,
+        val whitelist: Set<String>,
+    )
+
+    private data class TelemetryBundle(
+        val totalBlocked: Int,
+        val logs: List<BlockedTrackerLogEntity>,
+        val settings: PrivacySettings,
+        val sessionDisabled: Boolean,
+    )
+
+    private data class ChromeBundle(
+        val tabs: List<BrowserTab>,
+        val activeId: String,
+        val input: String,
+        val focused: Boolean,
+        val suggestions: List<OmnibarSuggestion>,
+    )
+
+    private data class OverlayBundle(
+        val isFireAnimating: Boolean,
+        val isFindVisible: Boolean,
+        val findQuery: String,
+        val findMatches: Pair<Int, Int>,
+        val cameloPlayerOffer: CameloPlayerOverlayOffer?,
+        val segmentPrompt: SegmentPromptState?,
+        val snackbarMessage: String?,
+    )
+}

@@ -1,0 +1,8 @@
+{
+  "name": "CAMELO",
+  "description": "CAMELO v1.0.0 — Minimalist privacy-first Android browser by Malek Hassan Ashour, based on DuckDuckGo Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

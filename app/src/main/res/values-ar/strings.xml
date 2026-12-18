@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CAMELO</string>
+    <string name="brand_wordmark">CAMELO</string>
+    <string name="camelo_tagline">متصفح ويب بسيط يضع الخصوصية أولاً</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_tabs">التبويبات</string>
+    <string name="nav_bookmarks">المفضلة</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_menu">القائمة</string>
+
+    <!-- Top Header & Omnibar -->
+    <string name="search_or_type_url">ابحث أو اكتب عنوان ويب</string>
+    <string name="privacy_protection_status">حالة حماية الخصوصية</string>
+    <string name="clear_input">مسح الإدخال</string>
+    <string name="stop_loading">إيقاف التحميل</string>
+    <string name="reload_page">إعادة تحميل الصفحة</string>
+    <string name="browser_menu">قائمة المتصفح</string>
+    <string name="ad_blocking_on_badge">حظر الإعلانات مفعل</string>
+    <string name="search_with_engine">البحث باستخدام %1$s</string>
+    <string name="go_to_website">الانتقال إلى الموقع</string>
+
+    <!-- Home Screen -->
+    <string name="shortcuts_title">الاختصارات</string>
+    <string name="edit_action">تعديل</string>
+    <string name="done_action">تم</string>
+    <string name="add_site">إضافة موقع</string>
+    <string name="privacy_overview_title">نظرة عامة على الخصوصية</string>
+    <string name="trackers_blocked_summary">تم حظر %1$d متتبعاً وإعلاناً</string>
+    <string name="encrypted_connections_summary">%1$d ترقية HTTPS</string>
+    <string name="open_privacy_center">مركز الخصوصية</string>
+    <string name="camelo_player_card_title">مشغل CAMELO وحماية الإعلانات</string>
+    <string name="camelo_player_card_subtitle">الوضع: %1$s • تشغيل يوتيوب بدون تشتيت</string>
+
+    <!-- Tabs Screen -->
+    <string name="open_tabs_count">التبويبات المفتوحة (%1$d)</string>
+    <string name="close_all_tabs">إغلاق جميع التبويبات</string>
+    <string name="active_tabs">التبويبات النشطة</string>
+    <string name="incognito_tabs_count">التصفح الخفي (%1$d)</string>
+    <string name="new_tab">تبويب جديد</string>
+    <string name="new_incognito_tab">تبويب تصفح خفي جديد</string>
+    <string name="new_tab_page">صفحة تبويب جديد</string>
+    <string name="incognito_badge">تصفح خفي</string>
+    <string name="no_incognito_tabs">لا توجد تبويبات تصفح خفي مفتوحة</string>
+    <string name="no_incognito_hint">لا تُحفظ الصفحات المفتوحة في التصفح الخفي في السجل، وتُمسح ملفات تعريف الارتباط عند الإغلاق.</string>
+    <string name="blocked_count_label">تم حظر %1$d</string>
+    <string name="close_tab_cd">إغلاق التبويب %1$s</string>
+
+    <!-- Bookmarks & History Screen -->
+    <string name="search_bookmarks_history">ابحث في الإشارات والسجل…</string>
+    <string name="bookmarks_title">الإشارات</string>
+    <string name="history_title">السجل</string>
+    <string name="favorites_title">المفضلة</string>
+    <string name="all_saved_title">كل المحفوظات</string>
+    <string name="items_count">%1$d عنصر</string>
+    <string name="starred_pages_title">الصفحات المميزة بنجمة</string>
+    <string name="all_bookmarks_title">الصفحات المحفوظة</string>
+    <string name="no_bookmarks_yet">لا توجد إشارات مرجعية بعد</string>
+    <string name="no_favorites_yet">لا توجد اختصارات مفضلة بعد</string>
+    <string name="no_browsing_history">لا يوجد سجل تصفح</string>
+    <string name="clear_all">مسح الكل</string>
+    <string name="add_bookmark">إضافة إشارة مرجعية</string>
+    <string name="title_label">العنوان</string>
+    <string name="url_hint">الرابط (مثال: wikipedia.org)</string>
+    <string name="show_in_shortcuts">إظهار في اختصارات الرئيسية</string>
+    <string name="save">حفظ</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete_bookmark">حذف الإشارة</string>
+    <string name="delete_history_entry">حذف عنصر السجل</string>
+
+    <!-- Downloads Screen -->
+    <string name="downloads_title">التنزيلات</string>
+    <string name="search_downloads_hint">ابحث في الملفات والمستندات والوسائط…</string>
+    <string name="filter_all_files">كل الملفات</string>
+    <string name="filter_pdfs">PDF</string>
+    <string name="filter_images">الصور</string>
+    <string name="filter_apks">APK</string>
+    <string name="filter_videos">الفيديو</string>
+    <string name="active_downloads_count">النشطة (%1$d)</string>
+    <string name="completed_downloads_title">المكتملة</string>
+    <string name="no_downloads_yet">لا توجد تنزيلات بعد</string>
+    <string name="no_downloads_hint">ستظهر الملفات التي تقوم بتنزيلها أثناء التصفح هنا.</string>
+    <string name="downloading_status">جارٍ التنزيل…</string>
+    <string name="paused_status">متوقف مؤقتاً</string>
+    <string name="failed_status">فشل التنزيل</string>
+    <string name="completed_status">مكتمل</string>
+    <string name="open_file">فتح</string>
+    <string name="share_file">مشاركة</string>
+    <string name="remove_entry">إزالة</string>
+    <string name="pause_download">إيقاف مؤقت</string>
+    <string name="resume_download">استئناف</string>
+    <string name="retry_download">إعادة المحاولة</string>
+    <string name="cancel_download">إلغاء</string>
+
+    <!-- Privacy & Protection Center -->
+    <string name="privacy_center_title">مركز الخصوصية</string>
+    <string name="enhanced_protection_active">الحماية المحسنة مفعلة</string>
+    <string name="protection_paused">الحماية متوقفة مؤقتاً</string>
+    <string name="shield_on">الدرع مفعل</string>
+    <string name="shield_off">الدرع متوقف</string>
+    <string name="tracking_overview_label">ملخص التتبع</string>
+    <string name="blocked_trackers_total_desc">المتتبعات والإعلانات المحظورة على الجهاز</string>
+    <string name="tracker_blocker_title">حاجب المتتبعات</string>
+    <string name="tracker_blocker_desc">منع السكربتات من تتبع نشاطك</string>
+    <string name="ad_blocking_title">حظر الإعلانات</string>
+    <string name="ad_blocking_yt_desc">إزالة إعلانات الفيديو واللافتات المزعجة على يوتيوب</string>
+    <string name="https_upgrade_title">ترقية HTTPS</string>
+    <string name="https_upgrade_desc">فرض الاتصالات المشفرة الآمنة (تمت ترقية %1$d)</string>
+    <string name="strip_params_title">إزالة معاملات التتبع</string>
+    <string name="strip_params_desc">حذف utm_* و fbclid و gclid من الروابط</string>
+    <string name="gpc_title">التحكم العالمي بالخصوصية (GPC)</string>
+    <string name="gpc_desc">إبلاغ المواقع بعدم بيع أو مشاركة بياناتك</string>
+    <string name="ad_attribution_title">قياس الإعلانات الحافظ للخصوصية</string>
+    <string name="ad_attribution_desc">قياس محدود للتحويلات (%1$d نشط)</string>
+    <string name="recent_blocked_title">أحدث الطلبات المحظورة</string>
+    <string name="clear_logs">مسح السجل</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="section_general">عام</string>
+    <string name="section_appearance">المظهر</string>
+    <string name="section_privacy_security">الخصوصية والأمان</string>
+    <string name="section_languages">اللغات</string>
+    <string name="section_about">حول التطبيق</string>
+
+    <string name="search_engine_title">محرك البحث</string>
+    <string name="default_browser_title">المتصفح الافتراضي</string>
+    <string name="default_browser_subtitle">تعيين CAMELO كمتصفح افتراضي</string>
+    <string name="address_bar_position_title">موضع شريط العنوان</string>
+    <string name="address_bar_top">أعلى</string>
+    <string name="address_bar_bottom">أسفل</string>
+
+    <string name="theme_title">السمة</string>
+    <string name="theme_system">افتراضي النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="dark_mode_title">الوضع الداكن</string>
+    <string name="font_size_title">حجم الخط</string>
+    <string name="font_size_small">صغير (85%)</string>
+    <string name="font_size_medium">متوسط (100%)</string>
+    <string name="font_size_large">كبير (115%)</string>
+    <string name="font_size_xlarge">كبير جداً (130%)</string>
+    <string name="rtl_toggle_title">تبديل اتجاه الواجهة (RTL / LTR)</string>
+    <string name="rtl_toggle_subtitle_rtl">اتجاه الواجهة من اليمين إلى اليسار</string>
+    <string name="rtl_toggle_subtitle_ltr">اتجاه الواجهة من اليسار إلى اليمين</string>
+
+    <string name="language_title">اللغة</string>
+    <string name="language_system">افتراضي النظام</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+
+    <string name="clear_browsing_data_title">مسح بيانات التصفح</string>
+    <string name="clear_browsing_data_subtitle">السجل، ملفات تعريف الارتباط، ذاكرة التخزين المؤقت</string>
+    <string name="fireproof_sites_title">المواقع المحصنة</string>
+    <string name="fireproof_none">لا توجد مواقع مستثناة من المسح</string>
+    <string name="fireproof_count">%1$d موقع مستثنى من المسح</string>
+    <string name="auto_clear_on_exit_title">المسح التلقائي عند الخروج</string>
+    <string name="auto_clear_on_exit_subtitle">مسح ملفات تعريف الارتباط والتخزين عند إغلاق CAMELO</string>
+    <string name="camelo_player_title">مشغل CAMELO</string>
+    <string name="camelo_player_subtitle">تشغيل فيديوهات يوتيوب بدون إعلانات أو توصيات مشتتة</string>
+    <string name="camelo_player_mode_setting">فتح فيديوهات يوتيوب في مشغل CAMELO</string>
+    <string name="camelo_player_new_tab_setting">فتح مشغل CAMELO في تبويب جديد</string>
+    <string name="camelo_player_new_tab_subtitle">الاحتفاظ بالصفحة الأصلية مفتوحة في التبويب السابق</string>
+    <string name="mode_always">دائماً</string>
+    <string name="mode_ask_every_time">السؤال في كل مرة</string>
+    <string name="mode_ask_short">سؤال</string>
+    <string name="mode_never">أبداً</string>
+    <string name="mode_off_short">متوقف</string>
+    <string name="segment_skip_title">تخطي المقاطع الدعائية</string>
+
+    <string name="about_camelo_title">حول CAMELO</string>
+    <string name="version_label">الإصدار v1.0.0</string>
+    <string name="developer_credit_label">المطور: Malek Hassan Ashour</string>
+    <string name="upstream_attribution_title">إسناد المصادر المفتوحة</string>
+    <string name="upstream_attribution_body">تم تطوير CAMELO v1.0.0 بواسطة Malek Hassan Ashour استناداً إلى متصفح DuckDuckGo Android مفتوح المصدر (ترخيص Apache 2.0). تم الحفاظ على إشعارات حقوق النشر والتراخيص الأصلية في الملفات LICENSE و NOTICE و THIRD_PARTY_NOTICES.md.</string>
+
+    <!-- Browser Menu & Fire Dialog -->
+    <string name="menu_back">رجوع</string>
+    <string name="menu_forward">للأمام</string>
+    <string name="menu_refresh">تحديث</string>
+    <string name="menu_add_bookmark">إضافة إشارة</string>
+    <string name="menu_remove_bookmark">إزالة الإشارة</string>
+    <string name="menu_add_favorite">إضافة إلى الاختصارات</string>
+    <string name="menu_watch_on_youtube">المشاهدة على يوتيوب</string>
+    <string name="menu_find_in_page">البحث في الصفحة</string>
+    <string name="menu_desktop_site">موقع سطح المكتب</string>
+    <string name="menu_mobile_site">موقع الجوال</string>
+    <string name="menu_share_page">مشاركة الصفحة</string>
+    <string name="menu_fireproof_site">تحصين هذا الموقع</string>
+    <string name="menu_remove_fireproof">إزالة التحصين</string>
+    <string name="menu_enable_privacy">تفعيل حماية الخصوصية</string>
+    <string name="menu_disable_privacy">تعطيل حماية الخصوصية</string>
+    <string name="menu_delete_tabs_data">حذف التبويبات والبيانات</string>
+    <string name="fire_dialog_title">حذف التبويبات وبيانات المواقع؟</string>
+    <string name="fire_dialog_desc_plain">سيؤدي هذا إلى إغلاق جميع التبويبات المفتوحة ومسح السجل وملفات تعريف الارتباط وبيانات المواقع.</string>
+    <string name="fire_dialog_desc_fireproof">سيتم مسح جميع التبويبات المفتوحة وبيانات التصفح مع إبقاء %1$d موقع محصن مسجل الدخول.</string>
+    <string name="delete_this_tab">حذف هذا التبويب</string>
+    <string name="delete_all">حذف الكل</string>
+    <string name="burning_tabs_data">جارٍ مسح التبويبات وبيانات المواقع…</string>
+
+    <!-- Camelo Player & Segment Skip -->
+    <string name="watch_in_camelo_player_title">المشاهدة في مشغل CAMELO؟</string>
+    <string name="watch_in_camelo_player_desc">شاهد بدون إعلانات موجهة أو توصيات مشتتة.</string>
+    <string name="watch_on_youtube">المشاهدة على يوتيوب</string>
+    <string name="turn_on_camelo_player">تشغيل مشغل CAMELO</string>
+    <string name="sponsored_segment">مقطع دعائي</string>
+    <string name="skipped_sponsor">تم تخطي المقطع</string>
+    <string name="skip_action">تخطي</string>
+    <string name="undo_skip">تراجع</string>
+    <string name="dismiss">إغلاق</string>
+    <string name="find_in_page_hint">البحث في الصفحة</string>
+</resources>

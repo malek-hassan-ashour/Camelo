@@ -1,0 +1,777 @@
+CAMELO ANDROID BROWSER STRICT IMPLEMENTATION SPECIFICATION Release
+Target: v1.0.0 Document Type: Agent Execution Contract Project Owner /
+Developer Credit: Malek Hassan Ashour
+
+======================================================================
+0. PURPOSE AND NON-NEGOTIABLE PROJECT DEFINITION
+======================================================================
+
+Build CAMELO as a rebranded and redesigned Android application based on
+the original DuckDuckGo Android browser source code supplied for this
+project.
+
+CAMELO is NOT a browser to be recreated from scratch.
+
+The original DuckDuckGo application is the functional and architectural
+foundation. The objective of this release is to establish CAMELO’s own
+visible identity, application package identity, and user interface while
+preserving the original browser’s working features and underlying
+implementations.
+
+This document is an execution contract. Do not interpret it as
+permission to redesign the architecture, replace major dependencies,
+remove modules, or invent replacement implementations.
+
+PRIMARY RULE: Preserve the original browser’s functionality. Change
+identity and presentation only where explicitly authorized below.
+
+The target release name is exactly: v1.0.0
+
+====================================================================== 1.
+FIRST ACTION: INSPECT THE PROVIDED SOURCE — DO NOT MODIFY IT
+======================================================================
+
+Before making any change:
+
+1.  Identify the exact repository/source tree provided by the project
+    owner.
+2.  Identify its upstream DuckDuckGo repository, source release/tag, and
+    commit hash if this information is available.
+3.  Record the current branch, commit, module structure, Gradle files,
+    Gradle wrapper version, Android Gradle Plugin version, Kotlin
+    version, SDK configuration, application ID, namespace declarations,
+    and major dependencies.
+4.  Inspect the existing build instructions and required environment.
+5.  Identify all application modules and supporting modules.
+6.  Identify the original implementations of browser, privacy, security,
+    storage, download, tab, settings, and other user-facing features.
+7.  Inspect existing tests and CI checks.
+8.  Determine whether the supplied source currently builds.
+
+Do not assume that a repository is healthy merely because it is based on
+DuckDuckGo. Verify the actual supplied source.
+
+INITIAL AUDIT OUTPUT REQUIRED: Create a concise report containing: -
+Source repository and upstream origin, when identifiable. - Exact source
+tag/release and commit hash, when available. - Current build status and
+exact command used. - Module and dependency overview. - Existing
+application ID and namespace values. - List of original browser features
+found. - Existing build errors, test failures, or source
+modifications. - Files that would need modification for the authorized
+work.
+
+STOP CONDITION: If the original source cannot build, do not begin
+rebranding or UI implementation. Report the failure, its evidence, and
+the smallest proposed recovery plan. Do not silently replace build
+configuration or rewrite the project.
+
+======================================================================
+2. BASELINE BUILD AND FUNCTIONALITY GATE
+======================================================================
+
+If the supplied source builds successfully, establish a baseline before
+changing it.
+
+1.  Run the project’s documented build command.
+2.  Run the available relevant unit tests and checks.
+3.  Install and launch the original app if an emulator or test device is
+    available.
+4.  Verify the major browser flows that can be tested in the
+    environment.
+5.  Record any pre-existing failures separately from later regressions.
+
+Do not claim that a feature works solely because its source files exist.
+Use tests, code-path inspection, or actual application behavior as
+appropriate.
+
+Create a baseline report. Preserve it for comparison with CAMELO.
+
+No rebranding work may begin until the baseline status is documented. If
+a test device is unavailable, clearly state which checks could not be
+performed. Never report an unperformed test as passed.
+
+======================================================================
+3. FEATURES THAT MUST BE PRESERVED
+======================================================================
+
+Preserve every feature present in the exact upstream source version used
+for this project, including, where present:
+
+-   Browser navigation and page loading.
+-   Search and search-provider behavior.
+-   Tabs and tab management.
+-   Private/incognito browsing and its original privacy isolation.
+-   Tracker blocking and privacy protections.
+-   HTTPS and connection-security features.
+-   Fire Button or equivalent browsing-data clearing functionality.
+-   Bookmarks and favorites.
+-   Browsing history and its controls.
+-   Downloads and download management.
+-   Site permissions and website settings.
+-   Browser settings and preferences.
+-   Media playback and browser media handling.
+-   Content handling, external intents, and supported file types.
+-   Keyboard, accessibility, and localization behavior.
+-   Any additional original feature discovered during the audit.
+
+This list is illustrative, not permission to omit features that are not
+listed. The exact supplied upstream source defines the preservation
+scope.
+
+STRICT PRESERVATION RULES:
+
+-   Do not remove, disable, stub, or hide an existing feature to make
+    the redesign easier.
+-   Do not replace a real feature with a visual mockup or success
+    message.
+-   Do not change privacy or security behavior without explicit
+    approval.
+-   Do not change browser-engine behavior or networking behavior as part
+    of visual rebranding.
+-   Do not weaken permissions, security checks, or data-protection
+    logic.
+-   Do not change existing user-data formats or migration behavior.
+-   Do not change default behavior unless required for the approved
+    visual identity and without changing the feature’s underlying
+    function.
+-   Do not claim complete feature preservation until the comparison and
+    tests have been performed.
+
+If a feature is difficult to preserve during a UI change, stop and
+report the conflict. Do not delete or bypass it.
+
+======================================================================
+4. AUTHORIZED CHANGES FOR RELEASE v1.0.0
+======================================================================
+
+Only the following categories of changes are authorized in this release.
+
+A. APPLICATION NAME - Set the user-visible application name to: CAMELO -
+Update the relevant launcher label and other user-visible app-name
+locations. - Search for old user-visible DuckDuckGo product branding in
+the app UI. - Replace only branding that belongs to the application
+identity. - Do not alter legal notices, license text, third-party
+attributions, source-origin disclosures, or required acknowledgements.
+
+B. DEVELOPER / OWNER CREDIT - Use this exact developer credit where an
+application developer or owner credit is appropriate: Malek Hassan
+Ashour - Do not invent company names, addresses, websites, email
+addresses, or legal claims. - Do not remove original copyright notices
+or third-party notices.
+
+C. APPLICATION ICONS AND VISUAL ASSETS - Replace the launcher icon with
+the approved CAMELO icon supplied by the project owner. - Update
+adaptive icon assets and launcher variants as required by the existing
+project structure. - Update app-owned small icons and branding assets
+where appropriate. - Do not replace functional status indicators or
+standard system symbols merely to force branding consistency. - Do not
+invent or generate a new logo if no approved CAMELO icon asset has been
+supplied. In that case, report the missing asset and continue only with
+unrelated approved work.
+
+D. APPLICATION ID / PACKAGE NAME - Change the Android application ID to
+the exact new value explicitly supplied or approved by the project
+owner. - Do not invent the final package name. - If the new package name
+has not been provided, stop before changing applicationId and request
+it. - Update namespace and source package declarations only where
+required for a consistent, valid build. - Inspect manifests, deep links,
+providers, authorities, permissions, tests, build variants, and any code
+or configuration that refers to the old application ID. - Preserve
+third-party library package names and upstream module identities unless
+a specific technical requirement proves a change necessary. - Verify
+installation and launch using the new application ID. - Do not claim
+that changing the application ID preserves upgrade compatibility with an
+already-installed DuckDuckGo app. A different application ID normally
+installs as a separate app.
+
+E. VISUAL REDESIGN - Redesign the user interface as CAMELO while
+preserving the original behavior and navigation flows. - Use a clean,
+modern, minimal, professional visual language. - Avoid excessive
+gradients, visual clutter, unnecessary animations, and decorative
+elements that reduce usability. - Maintain clear hierarchy, readable
+typography, consistent spacing, accessible contrast, and coherent icon
+sizing. - Support the languages and layout directions already supported
+by the original app. Do not break Arabic RTL or English LTR behavior if
+those languages are present. - Preserve accessibility labels, content
+descriptions, touch targets, keyboard behavior, and screen-reader
+support. - Keep existing user flows and controls discoverable. A visual
+redesign must not make an original feature inaccessible. - Do not
+replace working screens with static mockups. - Do not migrate the app to
+a different UI framework merely to simplify the redesign. - Do not
+replace the original navigation, state, or business-logic architecture.
+
+If no approved visual reference is supplied, first prepare a concise
+screen-by-screen visual proposal and request approval before a broad
+redesign. Do not invent a radically different product experience.
+
+F. VERSION - Set the release version name to exactly: 1.0.0 - Display it
+as v1.0.0 wherever the app’s release version is shown. - Set versionCode
+to a valid value greater than zero and consistent with the existing
+project’s versioning rules. - Do not guess or overwrite unrelated
+versioning schemes without documenting the change.
+
+======================================================================
+5. EXPLICITLY DEFERRED WORK — NOT AUTHORIZED IN v1.0.0
+======================================================================
+
+The following work is deferred to a later, separately approved phase:
+
+-   Renaming all internal source files.
+-   Renaming all internal classes, functions, and symbols.
+-   Renaming all internal packages solely for cosmetic reasons.
+-   Renaming original modules.
+-   Reorganizing the repository structure.
+-   Replacing or migrating the original architecture.
+-   Replacing the original browser engine or WebView implementation.
+-   Rewriting original privacy or security systems.
+-   Adding new cloud services, accounts, synchronization servers, or
+    backend infrastructure.
+-   Adding new VPN, password manager, sync, AI, or other features that
+    are not already implemented in the selected upstream source.
+-   Removing upstream history, notices, or attribution to make the
+    source appear unrelated to DuckDuckGo.
+
+IMPORTANT: Do not perform deferred work even if it appears easy,
+cleaner, or desirable. Record suggestions for a later phase instead.
+
+Internal file and class names may remain unchanged in v1.0.0. This is
+intentional and is not an incomplete implementation.
+
+======================================================================
+6. STRICT BUILD-SYSTEM AND ARCHITECTURE PROTECTION
+======================================================================
+
+The original build system is protected.
+
+You MUST NOT:
+
+-   Replace the root build.gradle or settings.gradle with simplified
+    custom files.
+-   Replace module Gradle files with a minimal Compose/WebView setup.
+-   Remove Gradle plugins, version catalogs, dependency constraints,
+    build logic, or repositories without proven necessity and approval.
+-   Remove Dagger, Room, Moshi, or any other dependency merely because
+    the agent does not immediately recognize its purpose.
+-   Remove modules, source sets, flavors, build types, or
+    generated-source configuration.
+-   Change compileSdk, targetSdk, minSdk, Kotlin, AGP, Gradle, or Java
+    versions unless a verified blocker requires it and the owner
+    approves.
+-   Migrate the project to Jetpack Compose or another framework unless
+    the selected source already uses it or the owner explicitly
+    approves.
+-   Remove tests to make the build pass.
+-   Add broad permissions without a demonstrated feature requirement.
+-   Introduce paid APIs, API keys, cloud services, analytics,
+    advertising, login systems, or backend dependencies.
+
+Before any necessary build-system modification: 1. Explain the exact
+technical blocker. 2. Identify the smallest affected file set. 3.
+Explain the proposed change and its risks. 4. Obtain project-owner
+approval. 5. Preserve a recoverable copy or commit of the prior state.
+
+No silent architecture changes are allowed.
+
+======================================================================
+7. PRIVACY, SECURITY, AND FEATURE INTEGRITY
+======================================================================
+
+Privacy and security features are critical functionality, not
+decoration.
+
+-   Preserve original tracker-blocking and privacy implementations.
+-   Preserve private browsing isolation exactly as implemented by the
+    selected upstream version.
+-   Do not make private tabs share cookies, storage, or session state
+    with regular tabs if the original implementation isolates them.
+-   Do not claim a VPN connection unless a real VPN implementation
+    exists and is actually connected.
+-   Do not describe local tracker protection as a conventional remote
+    VPN unless that description is technically accurate.
+-   Do not claim cloud synchronization unless real synchronization with
+    a functioning service is implemented.
+-   Do not claim password encryption or biometric protection unless
+    those protections are genuinely implemented and verified.
+-   Do not store sensitive information in plaintext as a substitute for
+    an original secure implementation.
+-   Do not create fake security indicators, fake success messages, or
+    nonfunctional controls.
+-   Do not log passwords, cookies, authentication tokens, or private
+    browsing data.
+
+If the upstream source does not contain a feature, do not invent it and
+do not advertise it as part of CAMELO v1.0.0.
+
+======================================================================
+8. OPEN-SOURCE LICENSES, COPYRIGHT, AND ATTRIBUTION
+======================================================================
+
+CAMELO is derived from open-source software. Rebranding does not remove
+the obligations of the upstream license or third-party licenses.
+
+You MUST:
+
+-   Identify the exact license applying to the selected DuckDuckGo
+    source.
+-   Preserve required copyright notices and license texts.
+-   Preserve third-party license notices and attribution files.
+-   Preserve required source-code availability and redistribution
+    notices.
+-   Review the obligations of every relevant dependency.
+-   Add CAMELO’s own copyright/developer information only in a way that
+    does not overwrite or misrepresent upstream ownership.
+-   Clearly document that CAMELO is based on the relevant upstream
+    open-source project.
+-   Do not claim that CAMELO owns the original DuckDuckGo code.
+-   Do not remove upstream attribution to conceal the project’s origin.
+
+Do not assume the entire repository has one license. Inspect individual
+modules and dependencies for their applicable terms.
+
+======================================================================
+9. IMPLEMENTATION ORDER AND REQUIRED CHECKPOINTS
+======================================================================
+
+Work in small, reviewable phases. Do not combine all phases into one
+large rewrite.
+
+PHASE 0 — READ-ONLY AUDIT - Inspect the source. - Identify upstream
+version and commit. - Report build status, modules, dependencies, and
+feature inventory. - Make no source changes.
+
+CHECKPOINT 0: Wait for owner review if the source version, build health,
+or project structure is unclear.
+
+PHASE 1 — BASELINE - Build the untouched source. - Run available
+tests. - Record baseline behavior and failures.
+
+CHECKPOINT 1: Do not proceed until baseline results are documented.
+
+PHASE 2 — BRAND IDENTITY - Change application name to CAMELO. - Apply
+the supplied approved app icon and app-owned branding assets. - Apply
+the developer credit where appropriate. - Set release version name to
+1.0.0. - Preserve all original functions and architecture.
+
+CHECKPOINT 2: Build and test. Report every changed file and every test
+result.
+
+PHASE 3 — APPLICATION ID - Request the exact approved application ID if
+it has not been supplied. - Change application ID and only the related
+declarations/references required for a correct build. - Verify
+manifests, authorities, deep links, tests, and installation.
+
+CHECKPOINT 3: Build, install, launch, and test affected flows. Report
+all changed files.
+
+PHASE 4 — USER INTERFACE REDESIGN - Present a screen-by-screen plan if
+no approved design reference exists. - Implement the approved visual
+changes incrementally. - Preserve original navigation, state, and
+business logic. - Check RTL/LTR, accessibility, and all existing user
+flows.
+
+CHECKPOINT 4: Build and test after each meaningful group of screens. Do
+not proceed while regressions remain unresolved.
+
+PHASE 5 — RELEASE VALIDATION - Run the complete available test suite. -
+Build the intended release variant. - Install and launch the release
+build. - Verify core browser and privacy flows. - Compare the result
+against the baseline feature inventory. - Review permissions, licenses,
+notices, and version metadata. - Produce a final report and list any
+checks not performed.
+
+======================================================================
+10. REQUIRED TEST MATRIX
+======================================================================
+
+Test every feature available in the selected upstream source. At
+minimum, where the source supports the relevant feature, verify:
+
+-   App installation, launch, and first-run flow.
+-   Search and navigation.
+-   Opening, switching, and closing tabs.
+-   Private browsing creation, use, and exit.
+-   Privacy/tracker protection indicators and behavior.
+-   HTTPS/security indicators.
+-   Fire Button or equivalent data-clearing flow.
+-   Bookmarks and favorites.
+-   History.
+-   Downloads.
+-   Site permissions.
+-   Settings persistence after app restart.
+-   Media playback and external content handling.
+-   Deep links and external intents.
+-   Arabic RTL and English LTR layouts, if supported.
+-   Accessibility labels and touch targets.
+-   App update/install behavior appropriate to the new application ID.
+
+For each test, report one of: PASS — tested and passed. FAIL — tested
+and failed, with reproduction details. NOT TESTED — not performed;
+explain why. NOT APPLICABLE — feature does not exist in the selected
+source.
+
+Never mark a test PASS based only on code inspection.
+
+======================================================================
+11. CHANGE CONTROL AND AGENT REPORTING
+======================================================================
+
+At the end of every phase, provide:
+
+1.  Summary of completed work.
+2.  Exact list of modified, added, and deleted files.
+3.  Explanation of why each important file was changed.
+4.  Build command and its result.
+5.  Tests executed and their individual results.
+6.  Known regressions or unresolved issues.
+7.  Confirmation that deferred work was not performed.
+8.  Confirmation that no original modules or dependencies were removed.
+9.  Any decisions requiring project-owner approval.
+
+Do not delete files or modules as cleanup without explicit approval.
+
+Do not perform unrelated refactoring.
+
+Do not make speculative changes to fix warnings. Distinguish warnings
+from build-breaking errors.
+
+If a task cannot be completed safely, stop and report the blocker rather
+than implementing a shortcut.
+
+======================================================================
+12. DEFINITION OF DONE — CAMELO v1.0.0
+======================================================================
+
+The release is ready only when all applicable conditions below are met:
+
+[ ] The exact upstream source and commit are documented. [ ] The
+original baseline build status is documented. [ ] The original modules
+and essential dependencies are preserved. [ ] The app is visibly branded
+as CAMELO. [ ] The approved CAMELO launcher icon and app-owned branding
+assets are applied. [ ] Developer credit is correct where appropriate. [
+] The approved new application ID is applied consistently. [ ] The
+release version name is 1.0.0. [ ] The approved visual redesign is
+implemented. [ ] Original browser features remain available. [ ] No
+original feature was replaced by a mock or fake implementation. [ ]
+Privacy and security behavior has not been weakened. [ ] RTL/LTR and
+accessibility have been checked where applicable. [ ] Relevant tests and
+release build have been run. [ ] All failures and untested areas are
+disclosed. [ ] Upstream and third-party license notices are preserved. [
+] No deferred internal file/class/module renaming was performed. [ ] No
+unapproved architecture or build-system rewrite was performed.
+
+A successful APK build alone does NOT mean the project is complete.
+
+======================================================================
+13. FINAL INSTRUCTION TO THE AGENT
+======================================================================
+
+Treat the supplied DuckDuckGo source as the protected functional
+foundation of CAMELO.
+
+Your task for v1.0.0 is limited to: - Rebranding. - Approved visual
+redesign. - Approved application ID change. - Correct developer credit
+and version metadata. - Verification that original functionality remains
+intact.
+
+Do not rename all internal files, classes, or modules in this release.
+That work is explicitly deferred.
+
+Do not rewrite the browser. Do not simplify its architecture. Do not
+remove dependencies or modules. Do not invent features. Do not hide
+upstream licensing or attribution. Do not claim tests passed unless they
+were actually run.
+
+Inspect first. Report. Establish a baseline. Make only authorized
+changes. Test after every phase. Stop when approval or missing
+information is required.
+
+END OF SPECIFICATION
+
+======================================================================
+14. AUTONOMOUS EXECUTION ADDENDUM — OVERRIDES CONFLICTING INSTRUCTIONS
+======================================================================
+
+This addendum is part of the execution contract and takes precedence
+over any conflicting checkpoint, approval, stop, or sequencing
+instruction in the preceding sections.
+
+PROJECT OWNER’S UPDATED INSTRUCTION: Execute the complete CAMELO v1.0.0
+scope autonomously, in connected, sequential phases, without returning
+to the owner for routine approvals or waiting at phase checkpoints. The
+owner is busy and has authorized the agent to make the decisions
+necessary to complete the scope already defined in this document.
+
+This is authorization to execute the documented scope, NOT authorization
+to expand the product scope or make destructive/unrelated changes.
+
+A. CURRENT PROJECT STATE — DO NOT RESTART
+
+The following work has already been completed and must be reused:
+
+-   Repository: https://github.com/malek-hassan-ashour/Camelo
+-   Official branch: develop
+-   Baseline commit recorded by the audit:
+    ec9079b43480dbbfc95e2bc56bad3a9833d7ffd7
+-   Upstream source: DuckDuckGo Android, version 5.308.0 at the audited
+    baseline.
+-   PHASE 0 read-only audit has already been completed.
+-   The audited repository was clean; no application source files were
+    modified during the failed PHASE 1 attempt.
+-   JDK 21, Android SDK API 36, NDK 30.0.16248370, CMake 3.22.1, and
+    Gradle 9.8.0 were configured in the previous environment.
+-   The previous PHASE 1 attempt was BLOCKED by environment memory
+    limits: the runner had approximately 3.9 GB RAM and no swap.
+    Repeated app compilation attempts were killed by OOM; JVM tests and
+    lint also ran out of memory. spotlessCheck passed.
+-   No APK was produced by that attempt.
+-   Do not describe the previous attempt as a successful baseline build.
+-   Do not repeat PHASE 0 unless the current repository state materially
+    differs from the recorded audit.
+
+Before proceeding, verify the current remote branch and working tree. If
+the branch has advanced, inspect and document the intervening commits.
+Do not reset, force-push, discard, or overwrite existing work.
+
+B. APPROVED PROJECT VALUES — DO NOT ASK AGAIN
+
+Use these exact values:
+
+-   App display name: CAMELO
+-   Application ID: com.camelo.browser
+-   Release versionName: 1.0.0 (displayed as v1.0.0)
+-   Developer credit: Malek Hassan Ashour
+-   Official working branch: develop
+-   Upstream functional foundation: the audited DuckDuckGo Android
+    source.
+
+For versionCode, inspect the existing versioning scheme and choose a
+valid, positive value that is greater than any previously published
+CAMELO versionCode, if one exists. Preserve the project’s established
+scheme where possible. Record the selected value and the evidence used.
+Do not use an arbitrary large value merely for convenience.
+
+Use the approved CAMELO launcher icon supplied in the project assets.
+Apply it consistently to release and debug variants unless the existing
+project has a documented technical reason to distinguish them. Do not
+invent a replacement logo.
+
+C. DESIGN AND LOCALIZATION REQUIREMENTS
+
+Apply the approved CAMELO design reference if it is available in the
+provided project files or agent workspace. Search the available supplied
+assets before concluding it is missing.
+
+The intended visual direction is:
+
+LIGHT THEME: - White surfaces and cards. - Soft, subtle light-blue
+gradients. - Clean, modern, professional appearance. - No gold, bronze,
+or yellow-gold palette.
+
+DARK THEME: - Black and near-black surfaces. - Subtle dark-blue
+gradients. - Maintain readable contrast and clear visual hierarchy.
+
+GENERAL: - Static backgrounds only for v1.0.0. - No animated or dynamic
+wallpapers/backgrounds. - Avoid excessive glow, harsh saturation,
+clutter, and unnecessary decorative effects. - Preserve the original
+browser’s navigation, controls, state, and business logic. - Do not
+replace working screens with mockups.
+
+LANGUAGE AND DIRECTION: - Support English LTR and Arabic RTL in the
+application interface. - Inspect the original localization architecture
+before implementing. - Add Arabic resources and RTL support using the
+project’s existing localization conventions. - Ensure layouts,
+navigation, dialogs, settings, accessibility labels, and text alignment
+behave correctly in both directions. - Do not assume WebView RTL support
+means the native app interface is RTL-ready. - Do not machine-translate
+legal notices, license text, or third-party attributions in a way that
+changes their legal meaning.
+
+If a supplied design PDF or icon cannot be located in the agent
+workspace, do not fabricate that file or claim to have applied it. Use
+the explicit visual direction above for implementation where sufficient.
+If an essential approved asset is genuinely unavailable, record the
+blocker and complete all independent work that can safely proceed.
+
+D. PHASE 1 RECOVERY — USE GITHUB ACTIONS
+
+The previous PHASE 1 was BLOCKED by memory limits, not passed. Recover
+it using GitHub Actions and an appropriate GitHub-hosted runner.
+
+-   Create a manually triggered validation workflow using
+    workflow_dispatch.
+
+-   Use a runner with sufficient memory for this Android project.
+
+-   Configure JDK 21, Android SDK API 36, NDK 30.0.16248370, and CMake
+    3.22.1 as required by the audited project.
+
+-   Use the repository Gradle Wrapper and existing build configuration.
+
+-   Enable caching where safe.
+
+-   Run the required tasks sequentially to avoid memory contention:
+
+    ./gradlew assembleInternalDebug -Pforce-default-variant –no-daemon
+    ./gradlew jvm_tests -Dpts.enabled=false –no-daemon ./gradlew lint
+    –no-daemon ./gradlew spotlessCheck –no-daemon
+
+-   Capture each command, exit code, logs, and artifact output.
+
+-   Do not use cache hits as a substitute for executing the requested
+    task.
+
+-   If the selected runner still runs out of memory, diagnose and try a
+    larger supported runner if available. Do not weaken tests or remove
+    modules to force a pass.
+
+-   If GitHub Actions permissions or runner availability prevent
+    execution, complete all work that does not depend on the missing
+    permission and report the exact limitation. Do not pretend a
+    workflow ran.
+
+-   The workflow is for validation only. It must not publish GitHub
+    Releases, deploy the app, or create automatic release builds on tags
+    or pushes.
+
+-   Do not expose secrets in workflow logs or commit any signing keys.
+
+E. CONNECTED EXECUTION ORDER
+
+Execute the following phases sequentially. Do not wait for routine owner
+approval between phases. Finish each phase’s work, validate it, record
+the results, and continue to the next phase when its defined technical
+gate is satisfied.
+
+PHASE 0 — ALREADY COMPLETED - Reuse the existing audit and report. -
+Only perform a brief integrity check against the current repository. -
+Do not repeat the full audit without a concrete reason.
+
+PHASE 1 — BASELINE BUILD AND VALIDATION - Recover the baseline using
+GitHub Actions as described above. - Record baseline build, tests, lint,
+formatting, and APK details. - If any required task fails, investigate
+the smallest safe environmental or configuration cause. - Do not alter
+application source code to hide baseline failures. - Continue only when
+the baseline state is accurately documented. - If an upstream
+pre-existing test failure remains, classify it precisely and distinguish
+it from regressions. Do not label it PASS.
+
+PHASE 2 — BRAND IDENTITY - Apply CAMELO display name. - Apply the
+supplied approved launcher icon and app-owned branding. - Apply
+developer credit in appropriate app-owned locations. - Set versionName
+to 1.0.0. - Select versionCode according to section B. - Preserve all
+upstream legal notices and attributions. - Do not rename internal source
+packages or modules for cosmetic reasons.
+
+PHASE 3 — APPLICATION ID - Set applicationId to com.camelo.browser. -
+Update only declarations and references technically required for a
+correct, installable application. - Inspect manifests, authorities,
+providers, deep links, build variants, tests, and app-owned
+references. - Preserve upstream internal namespaces and package
+declarations unless a concrete build/runtime requirement makes a limited
+change necessary. - Never globally replace com.duckduckgo.mobile.android
+or other upstream package strings. Classify references first; many are
+legitimate internal namespaces or library identities. - Verify the
+resulting APK’s actual application ID and installation.
+
+PHASE 4 — USER INTERFACE REDESIGN - Apply the supplied design reference
+when available, together with the explicit color and visual requirements
+in section C. - Implement incrementally by screen or coherent screen
+group. - Preserve original navigation flows, state, browser engine, and
+business logic. - Implement and verify English LTR and Arabic RTL. -
+Preserve accessibility, touch targets, keyboard behavior, and
+screen-reader semantics. - Keep light and dark themes functional and
+selectable according to the existing architecture. - Use static
+backgrounds only. - After each coherent group, build and run relevant
+checks before proceeding to the next group.
+
+PHASE 5 — FINAL RELEASE VALIDATION - Run the complete available test
+suite and relevant static checks. - Build the intended release variant
+using the existing project signing configuration only when valid signing
+material is already available. - Never generate, replace, or expose
+signing keys without authorization. - If a release-signed build cannot
+be produced because signing material is unavailable, produce the best
+valid non-release validation build and report the release-signing
+limitation. Do not mislabel it as a signed release APK. - Install and
+launch on an emulator/device if available. - Run the required feature
+test matrix. - Compare final behavior with the baseline feature
+inventory. - Review application ID, version metadata, permissions,
+licenses, notices, and APK contents. - Produce the final report and list
+every NOT TESTED item.
+
+F. FAILURE HANDLING — NO ROUTINE QUESTIONS
+
+Do not stop to ask the owner about ordinary implementation choices
+already covered by this contract. Make conservative, reversible
+decisions within the authorized scope and document them.
+
+When a failure occurs: 1. Capture the exact error and logs. 2. Determine
+whether it is environmental, build-system, source, or runtime-related.
+3. Attempt the smallest safe fix that is already permitted by this
+specification. 4. Re-run the failed check and relevant regression
+checks. 5. Record the fix and its changed files. 6. Continue to the next
+independent task when safe.
+
+You MUST NOT silently: - Remove a feature, module, dependency, test, or
+permission. - Weaken privacy/security behavior. - Replace real
+functionality with a mock. - Rewrite architecture or migrate UI
+frameworks. - Change unrelated build versions or dependencies. - Delete
+license, notice, attribution, or source-origin material. - Reset or
+force-push the repository. - Publish a release or distribute an APK as
+an official release. - Make changes outside the v1.0.0 scope.
+
+If a truly blocking condition requires a decision outside the authority
+granted here (for example, missing GitHub write permission, unavailable
+essential proprietary asset, required signing key not supplied, or a
+change that would materially weaken security or remove an original
+feature), do not invent consent. Complete all safe independent work,
+then provide one consolidated blocker report at the end rather than
+repeatedly interrupting the owner.
+
+G. GIT AND CHANGE SAFETY
+
+-   Work only in the official repository and develop branch unless the
+    platform requires a dedicated branch for a pull request.
+-   Never force-push, rewrite history, delete branches, or overwrite
+    unrelated commits.
+-   Keep changes grouped by phase and make reviewable commits where
+    repository write access is available.
+-   Do not push unless the connected environment has explicit repository
+    write authorization. If unavailable, retain the work in the
+    workspace and provide a precise patch/commit summary.
+-   Do not add unrelated files or generated build outputs to source
+    control.
+-   Keep the validation workflow separate from release publishing.
+-   Preserve a clean, auditable diff.
+
+H. FINAL DELIVERY — ONE CONSOLIDATED REPORT
+
+At the end, provide a single consolidated report containing:
+
+1.  Final repository URL, branch, and commit.
+2.  Completed phases and their status.
+3.  Exact list of added, modified, and deleted files grouped by phase.
+4.  Build commands and exit codes.
+5.  Test matrix with PASS / FAIL / NOT TESTED / NOT APPLICABLE.
+6.  APK path, variant, application ID, versionName, versionCode, size,
+    and SHA-256 when an APK was actually produced.
+7.  Whether the APK is debug, internal, or release-signed.
+8.  GitHub Actions workflow and run links, if actually created and run.
+9.  Arabic RTL and English LTR verification results.
+10. Feature-preservation comparison against the baseline.
+11. License and attribution verification.
+12. Remaining blockers, limitations, and deferred work.
+13. Explicit confirmation that no unapproved architecture rewrite,
+    feature removal, or release publication occurred.
+
+Do not claim CAMELO v1.0.0 is complete merely because an APK exists.
+Completion requires the applicable validation and preservation checks.
+
+FINAL EXECUTION DIRECTIVE: Proceed autonomously through PHASE 1, PHASE
+2, PHASE 3, PHASE 4, and PHASE 5 in order, using the completed PHASE 0
+audit as the starting point. Do not return for routine approval between
+phases. Do not start a phase whose required technical prerequisites have
+not been met. If a genuine external blocker cannot be resolved within
+this contract, finish all safe independent work and report it once,
+clearly and honestly.
+
+END OF AUTONOMOUS EXECUTION ADDENDUM
