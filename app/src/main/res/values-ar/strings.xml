@@ -211,4 +211,48 @@
     <string name="undo_skip">تراجع</string>
     <string name="dismiss">إغلاق</string>
     <string name="find_in_page_hint">البحث في الصفحة</string>
+
+    <!-- Discover Stories & Smart Feed -->
+    <string name="discover_stories_title">اكتشف القصص والأخبار</string>
+    <string name="smart_feed_label">الوضع الذكي</string>
+    <string name="smart_feed_on_desc">مخصّص تلقائياً حسب أكثر مواضيع تصفحك</string>
+    <string name="smart_feed_off_desc">عرض أحدث الأخبار العامة المباشرة</string>
+    <string name="refresh_stories">تحديث الأخبار</string>
+    <string name="stories_loading">جارٍ جلب أحدث الأخبار…</string>
+    <string name="stories_error">تعذّر الاتصال بمصادر الأخبار. اضغط تحديث للمحاولة مجدداً.</string>
+    <string name="category_tech">تقنية</string>
+    <string name="category_science">علوم وفضاء</string>
+    <string name="category_world">أخبار العالم</string>
+    <string name="category_design">تصميم</string>
+    <string name="matched_for_you">مناسب لك • %1$s</string>
+    <string name="tab_loading_preview">جارٍ عرض معاينة الصفحة…</string>
+
+    <!-- Updates, Notifications & Repository -->
+    <string name="section_updates_repo">التحديثات ومستودع GitHub</string>
+    <string name="release_channel_name">إصدارات CAMELO</string>
+    <string name="release_channel_desc">تنبيهات فورية عند نشر إصدار جديد من متصفح CAMELO على GitHub</string>
+    <string name="release_alerts_title">إشعارات الإصدارات الجديدة</string>
+    <string name="release_alerts_subtitle_on">مراقبة إصدارات GitHub تلقائياً مفعّلة</string>
+    <string name="release_alerts_subtitle_off">أرسل إشعاراً كلما نُشر إصدار جديد من CAMELO</string>
+    <string name="release_permission_denied">يرجى تفعيل إذن الإشعارات لاستلام تنبيهات الإصدارات الجديدة</string>
+    <string name="check_updates_title">التحقق من التحديثات</string>
+    <string name="check_updates_idle">الإصدار المثبت v%1$s • اضغط لفحص GitHub</string>
+    <string name="check_updates_checking">جارٍ الاتصال بواجهة إصدارات GitHub…</string>
+    <string name="check_updates_up_to_date">محدّث لآخر إصدار (%1$s)</string>
+    <string name="check_updates_no_releases">v%1$s • لا توجد إصدارات منشورة بعد</string>
+    <string name="check_updates_available">يتوفر إصدار جديد: %1$s</string>
+    <string name="check_updates_error">تعذّر التحقق (%1$s)</string>
+    <string name="release_dialog_title">مراقب إصدارات CAMELO</string>
+    <string name="release_notification_title">إصدار جديد من CAMELO: %1$s</string>
+    <string name="release_notification_fallback_body">الإصدار %1$s متاح الآن على GitHub. اضغط لعرض التفاصيل والتنزيل.</string>
+    <string name="open_release_on_github">فتح صفحة الإصدار</string>
+    <string name="check_again">إعادة الفحص</string>
+    <string name="repo_card_title">مستودع CAMELO الرسمي على GitHub</string>
+    <string name="repo_card_desc">المستودع المفتوح المصدر لمتصفح CAMELO المبني بلغة Kotlin وJetpack Compose؛ يضم محرك حجب المتتبعات والإعلانات ومشغل Camelo، ويتيح متابعة الإصدارات والمساهمة في التطوير مباشرة عبر GitHub.</string>
+    <string name="open_repository">فتح المستودع</string>
+    <string name="copy_repo_link">نسخ الرابط</string>
+    <string name="repo_link_copied">تم نسخ رابط المستودع</string>
+    <string name="settings_hero_subtitle">متصفح خصوصية مفتوح المصدر بتصميم عصري وواجهة Kotlin &amp; Compose</string>
+    <string name="settings_smart_news_title">وضع الأخبار الذكي</string>
+    <string name="settings_smart_news_subtitle">اختيار الأخبار تلقائياً حسب أكثر المواقع والمواضيع تصفحاً</string>
 </resources>

@@ -22,7 +22,8 @@ class DownloadController(
     private val context: Context,
     private val repository: CameloRepository,
 ) {
-    private val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    private val downloadManager: DownloadManager? =
+        context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollingJob: Job? = null
 
@@ -42,6 +43,7 @@ class DownloadController(
         val fileName = URLUtil.guessFileName(url, contentDisposition, guessedMime)
             .ifBlank { "download_${System.currentTimeMillis()}" }
 
+        val manager = downloadManager ?: return null
         val request = DownloadManager.Request(uri).apply {
             setTitle(fileName)
             setDescription("CAMELO Download")
@@ -50,13 +52,14 @@ class DownloadController(
             setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
             addRequestHeader("User-Agent", userAgent)
             if (!isIncognito) {
-                CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }?.let { cookie ->
-                    addRequestHeader("Cookie", cookie)
-                }
+                runCatching { CookieManager.getInstance().getCookie(url) }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { cookie -> addRequestHeader("Cookie", cookie) }
             }
         }
 
-        val systemId = runCatching { downloadManager.enqueue(request) }.getOrNull() ?: return null
+        val systemId = runCatching { manager.enqueue(request) }.getOrNull() ?: return null
         scope.launch {
             repository.insertDownload(
                 DownloadEntity(
@@ -85,9 +88,10 @@ class DownloadController(
     }
 
     private suspend fun syncSingleDownload(item: DownloadEntity) {
+        val manager = downloadManager ?: return
         if (item.systemDownloadId <= 0L) return
         val query = DownloadManager.Query().setFilterById(item.systemDownloadId)
-        downloadManager.query(query)?.use { cursor ->
+        manager.query(query)?.use { cursor ->
             if (!cursor.moveToFirst()) {
                 repository.updateDownload(item.copy(status = DownloadStatus.FAILED))
                 return
@@ -111,7 +115,7 @@ class DownloadController(
 
             val resolvedContentUri = if (mappedStatus == DownloadStatus.COMPLETED) {
                 runCatching {
-                    downloadManager.getUriForDownloadedFile(item.systemDownloadId)?.toString()
+                    manager.getUriForDownloadedFile(item.systemDownloadId)?.toString()
                 }.getOrNull() ?: rawUri
             } else {
                 rawUri
@@ -138,7 +142,7 @@ class DownloadController(
     fun cancelOrRemove(download: DownloadEntity) {
         scope.launch {
             if (download.systemDownloadId > 0L) {
-                runCatching { downloadManager.remove(download.systemDownloadId) }
+                runCatching { downloadManager?.remove(download.systemDownloadId) }
             }
             repository.deleteDownload(download.id)
         }
@@ -147,12 +151,15 @@ class DownloadController(
     fun retryDownload(download: DownloadEntity) {
         scope.launch {
             if (download.systemDownloadId > 0L) {
-                runCatching { downloadManager.remove(download.systemDownloadId) }
+                runCatching { downloadManager?.remove(download.systemDownloadId) }
             }
             repository.deleteDownload(download.id)
+            val defaultUa = runCatching {
+                android.webkit.WebSettings.getDefaultUserAgent(context)
+            }.getOrDefault("Mozilla/5.0 (Linux; Android) CAMELO/1.0.0")
             enqueueDownload(
                 url = download.url,
-                userAgent = android.webkit.WebSettings.getDefaultUserAgent(context),
+                userAgent = defaultUa,
                 contentDisposition = null,
                 mimeType = download.mimeType,
                 isIncognito = false,
@@ -195,7 +202,7 @@ class DownloadController(
 
     private fun resolveShareableUri(download: DownloadEntity): Uri? {
         if (download.systemDownloadId > 0L) {
-            runCatching { downloadManager.getUriForDownloadedFile(download.systemDownloadId) }
+            runCatching { downloadManager?.getUriForDownloadedFile(download.systemDownloadId) }
                 .getOrNull()
                 ?.let { return it }
         }

@@ -160,6 +160,8 @@ fun BrowserScreen(
                         isIncognitoTab = activeTab?.isIncognito == true,
                         omnibarInput = uiState.omnibarInput,
                         isOmnibarFocused = uiState.isOmnibarFocused,
+                        newsFeed = uiState.newsFeed,
+                        smartNewsMode = uiState.settings.smartNewsMode,
                         onOmnibarFocusChanged = viewModel::onOmnibarFocusChanged,
                         onOmnibarInputChanged = viewModel::onOmnibarInputChanged,
                         onOmnibarSubmit = { viewModel.submitOmnibar() },
@@ -168,6 +170,9 @@ fun BrowserScreen(
                         onRemoveShortcut = viewModel::deleteBookmark,
                         onOpenPrivacyCenter = onOpenPrivacyCenter,
                         onOpenCameloPlayerSettings = onOpenCameloPlayerSettings,
+                        onToggleSmartNewsMode = viewModel::setSmartNewsMode,
+                        onRefreshNews = { viewModel.refreshNewsFeed() },
+                        onOpenNewsArticle = { url -> viewModel.navigateActiveTab(url) },
                     )
                 } else {
                     ActiveWebViewHost(

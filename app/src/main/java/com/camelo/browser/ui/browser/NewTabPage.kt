@@ -1,9 +1,26 @@
 package com.camelo.browser.ui.browser
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -25,13 +44,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
@@ -39,6 +61,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -52,10 +75,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -68,8 +93,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import com.camelo.browser.R
 import com.camelo.browser.data.local.BookmarkEntity
+import com.camelo.browser.data.news.NewsArticle
+import com.camelo.browser.data.news.NewsCategory
+import com.camelo.browser.data.news.NewsFeedState
 import com.camelo.browser.data.preferences.CameloPlayerMode
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.ui.components.ProtectionStatusBadge
@@ -85,6 +115,8 @@ fun NewTabPage(
     isIncognitoTab: Boolean,
     omnibarInput: String,
     isOmnibarFocused: Boolean,
+    newsFeed: NewsFeedState,
+    smartNewsMode: Boolean,
     onOmnibarFocusChanged: (Boolean) -> Unit,
     onOmnibarInputChanged: (String) -> Unit,
     onOmnibarSubmit: () -> Unit,
@@ -93,11 +125,25 @@ fun NewTabPage(
     onRemoveShortcut: (Long) -> Unit,
     onOpenPrivacyCenter: () -> Unit,
     onOpenCameloPlayerSettings: () -> Unit,
+    onToggleSmartNewsMode: (Boolean) -> Unit,
+    onRefreshNews: () -> Unit,
+    onOpenNewsArticle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     var isEditShortcutsMode by remember { mutableStateOf(false) }
     var showAddShortcutDialog by remember { mutableStateOf(false) }
+
+    val animatedTrackers by animateIntAsState(
+        targetValue = totalTrackersBlocked,
+        animationSpec = tween(durationMillis = 550),
+        label = "animated_trackers_count",
+    )
+    val animatedUpgrades by animateIntAsState(
+        targetValue = encryptedUpgrades,
+        animationSpec = tween(durationMillis = 550),
+        label = "animated_upgrades_count",
+    )
 
     Box(
         modifier = modifier
@@ -110,14 +156,15 @@ fun NewTabPage(
                 .widthIn(max = 600.dp)
                 .fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             // Centered CAMELO Emblem + Incognito indicator
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = 6.dp)
+                        .animateContentSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -125,6 +172,7 @@ fun NewTabPage(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp,
                         modifier = Modifier.size(64.dp),
                     ) {
                         Image(
@@ -134,7 +182,11 @@ fun NewTabPage(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    if (isIncognitoTab) {
+                    AnimatedVisibility(
+                        visible = isIncognitoTab,
+                        enter = fadeIn(tween(200)) + expandVertically(),
+                        exit = fadeOut(tween(150)) + shrinkVertically(),
+                    ) {
                         Surface(
                             shape = RoundedCornerShape(100.dp),
                             color = MaterialTheme.colorScheme.primary,
@@ -152,6 +204,11 @@ fun NewTabPage(
 
             // Pill Search / Address Bar (PDF Page 1)
             item {
+                val borderColor by animateColorAsState(
+                    targetValue = if (isOmnibarFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    animationSpec = tween(200),
+                    label = "omnibar_border_color",
+                )
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -160,7 +217,7 @@ fun NewTabPage(
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         width = if (isOmnibarFocused) 1.5.dp else 1.dp,
-                        color = if (isOmnibarFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        color = borderColor,
                     ),
                 ) {
                     Row(
@@ -238,7 +295,10 @@ fun NewTabPage(
 
             // Shortcuts Grid (4 columns, PDF Page 1)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.animateContentSize(),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -300,7 +360,7 @@ fun NewTabPage(
                 }
             }
 
-            // Real Privacy Overview Card (replaces static mock Discover feed)
+            // Privacy Overview Card with Animated Counters
             item {
                 Card(
                     onClick = onOpenPrivacyCenter,
@@ -308,9 +368,7 @@ fun NewTabPage(
                         .fillMaxWidth()
                         .testTag("ntp_privacy_card"),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.Transparent,
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Column(
@@ -352,14 +410,14 @@ fun NewTabPage(
                         ) {
                             OverviewMetricChip(
                                 icon = Icons.Outlined.Shield,
-                                value = totalTrackersBlocked.toString(),
-                                subtitle = stringResource(R.string.trackers_blocked_summary, totalTrackersBlocked),
+                                value = animatedTrackers.toString(),
+                                subtitle = stringResource(R.string.trackers_blocked_summary, animatedTrackers),
                                 modifier = Modifier.weight(1f),
                             )
                             OverviewMetricChip(
                                 icon = Icons.Outlined.Lock,
-                                value = encryptedUpgrades.toString(),
-                                subtitle = stringResource(R.string.encrypted_connections_summary, encryptedUpgrades),
+                                value = animatedUpgrades.toString(),
+                                subtitle = stringResource(R.string.encrypted_connections_summary, animatedUpgrades),
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -375,9 +433,7 @@ fun NewTabPage(
                         .fillMaxWidth()
                         .testTag("ntp_camelo_player_card"),
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.Transparent,
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Row(
@@ -390,7 +446,7 @@ fun NewTabPage(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(60.dp)
+                                .size(56.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center,
@@ -399,7 +455,7 @@ fun NewTabPage(
                                 painter = painterResource(id = R.drawable.img_camelo_launcher),
                                 contentDescription = stringResource(R.string.camelo_player_card_title),
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(42.dp)
                                     .clip(RoundedCornerShape(10.dp)),
                                 contentScale = ContentScale.Crop,
                             )
@@ -432,6 +488,84 @@ fun NewTabPage(
                         )
                     }
                 }
+            }
+
+            // Discover Stories Header + Smart Mode Toggle + Detected Interest Chips (PDF Page 1)
+            item {
+                DiscoverStoriesHeader(
+                    smartNewsMode = smartNewsMode,
+                    detectedTopics = newsFeed.analysis.detectedTopics,
+                    isLoading = newsFeed.isLoading,
+                    onToggleSmartMode = { onToggleSmartNewsMode(!smartNewsMode) },
+                    onRefresh = onRefreshNews,
+                )
+            }
+
+            if (newsFeed.isLoading && newsFeed.articles.isEmpty()) {
+                item {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.stories_loading),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            } else if (newsFeed.errorMessage != null && newsFeed.articles.isEmpty()) {
+                item {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.stories_error),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = onRefreshNews) {
+                                Text(stringResource(R.string.refresh_stories))
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(newsFeed.articles, key = { it.id }) { article ->
+                    NewsArticleCard(
+                        article = article,
+                        smartModeActive = smartNewsMode,
+                        onClick = { onOpenNewsArticle(article.url) },
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(260),
+                            fadeOutSpec = tween(180),
+                            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        ),
+                    )
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -480,6 +614,284 @@ fun NewTabPage(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun DiscoverStoriesHeader(
+    smartNewsMode: Boolean,
+    detectedTopics: List<String>,
+    isLoading: Boolean,
+    onToggleSmartMode: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "refresh_spin")
+    val spinAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "refresh_angle",
+    )
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.discover_stories_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(if (smartNewsMode) R.string.smart_feed_on_desc else R.string.smart_feed_off_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    onClick = onToggleSmartMode,
+                    shape = RoundedCornerShape(100.dp),
+                    color = if (smartNewsMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = if (smartNewsMode) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("smart_news_toggle"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = if (smartNewsMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_feed_label),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (smartNewsMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = onRefresh,
+                    modifier = Modifier.testTag("refresh_news_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = stringResource(R.string.refresh_stories),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(if (isLoading) spinAngle else 0f),
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = smartNewsMode && detectedTopics.isNotEmpty(),
+            enter = fadeIn(tween(220)) + expandVertically(),
+            exit = fadeOut(tween(150)) + shrinkVertically(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                detectedTopics.forEach { topic ->
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Text(
+                            text = topic,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewsArticleCard(
+    article: NewsArticle,
+    smartModeActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val categoryLabel = when (article.category) {
+        NewsCategory.TECH -> stringResource(R.string.category_tech)
+        NewsCategory.SCIENCE -> stringResource(R.string.category_science)
+        NewsCategory.WORLD -> stringResource(R.string.category_world)
+        NewsCategory.DESIGN -> stringResource(R.string.category_design)
+    }.uppercase()
+
+    Card(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("news_card_${article.id}"),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "$categoryLabel • ${article.publishedLabel}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Text(
+                    text = article.title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 20.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (article.summary.isNotBlank()) {
+                    Text(
+                        text = article.summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = article.sourceName,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (smartModeActive && !article.matchedTopic.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.matched_for_you, article.matchedTopic),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!article.imageUrl.isNullOrBlank()) {
+                    SubcomposeAsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data(article.imageUrl)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = article.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        loading = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Newspaper,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        },
+                        error = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Newspaper,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        },
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Newspaper,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

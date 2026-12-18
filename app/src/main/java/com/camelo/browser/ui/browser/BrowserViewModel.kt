@@ -5,12 +5,14 @@ import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.graphics.ImageBitmap
 import com.camelo.browser.CameloApplication
 import com.camelo.browser.data.local.BlockedTrackerLogEntity
 import com.camelo.browser.data.local.BookmarkEntity
 import com.camelo.browser.data.local.DownloadEntity
 import com.camelo.browser.data.local.FireproofSiteEntity
 import com.camelo.browser.data.local.HistoryEntity
+import com.camelo.browser.data.news.NewsFeedState
 import com.camelo.browser.data.preferences.AppLanguage
 import com.camelo.browser.data.preferences.CameloPlayerMode
 import com.camelo.browser.data.preferences.LayoutDirectionOverride
@@ -19,6 +21,7 @@ import com.camelo.browser.data.preferences.PrivacySettings
 import com.camelo.browser.data.preferences.SearchEngine
 import com.camelo.browser.data.preferences.SegmentSkipMode
 import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
+import com.camelo.browser.data.updates.ReleaseCheckStatus
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.ui.theme.AppThemeMode
@@ -58,6 +61,9 @@ data class BrowserUiState(
     val cameloPlayerOffer: CameloPlayerOverlayOffer? = null,
     val segmentPrompt: SegmentPromptState? = null,
     val snackbarMessage: String? = null,
+    val tabPreviews: Map<String, ImageBitmap> = emptyMap(),
+    val newsFeed: NewsFeedState = NewsFeedState(),
+    val releaseStatus: ReleaseCheckStatus = ReleaseCheckStatus.Idle,
 ) {
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId } ?: tabs.firstOrNull()
@@ -74,6 +80,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val prefs = container.preferencesRepository
     private val adClickManager = container.adClickAttributionManager
     private val downloadController = container.downloadController
+    private val newsRepository = container.newsRepository
+    private val releaseManager = container.releaseManager
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val initialTabId = UUID.randomUUID().toString()
@@ -89,6 +97,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val _cameloPlayerOffer = MutableStateFlow<CameloPlayerOverlayOffer?>(null)
     private val _segmentPrompt = MutableStateFlow<SegmentPromptState?>(null)
     private val _snackbarMessage = MutableStateFlow<String?>(null)
+    private val _tabPreviews = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
+    private val _newsFeed = MutableStateFlow(NewsFeedState())
+    private val _releaseStatus = MutableStateFlow<ReleaseCheckStatus>(ReleaseCheckStatus.Idle)
 
     private var forceYouTubeOnce = false
     private val suppressedSegmentStarts = mutableSetOf<Int>()
@@ -190,12 +201,21 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
+    private val liveFeedFlow = combine(
+        _tabPreviews,
+        _newsFeed,
+        _releaseStatus,
+    ) { previews, news, release ->
+        LiveFeedBundle(previews, news, release)
+    }
+
     val uiState: StateFlow<BrowserUiState> = combine(
         chromeFlow,
         dataFlow,
         telemetryFlow,
         overlayFlow,
-    ) { chrome, data, telemetry, overlay ->
+        liveFeedFlow,
+    ) { chrome, data, telemetry, overlay, liveFeed ->
         latestSettings.value = telemetry.settings
         latestAdBlockingDisabledSession.value = telemetry.sessionDisabled
         latestWhitelist.value = data.whitelist
@@ -225,6 +245,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             cameloPlayerOffer = overlay.cameloPlayerOffer,
             segmentPrompt = overlay.segmentPrompt,
             snackbarMessage = overlay.snackbarMessage,
+            tabPreviews = liveFeed.tabPreviews,
+            newsFeed = liveFeed.newsFeed,
+            releaseStatus = liveFeed.releaseStatus,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -238,6 +261,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             val initialBookmarks = repository.bookmarks.first()
             repository.seedInitialFavoritesIfEmpty(initialBookmarks)
             downloadController.startPollingIfNeeded()
+            val initialSettings = prefs.settingsFlow.first()
+            if (initialSettings.releaseNotificationsEnabled) {
+                releaseManager.schedulePeriodicChecks(true)
+            }
+            refreshNewsFeed()
         }
     }
 
@@ -441,8 +469,27 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         return newId
     }
 
+    fun captureActiveTabPreview() {
+        val active = uiState.value.activeTab ?: return
+        if (!active.isNewTabPage) {
+            captureTabPreview(active.id)
+        }
+    }
+
+    private fun captureTabPreview(tabId: String) {
+        mainHandler.post {
+            val bmp = webViewRegistry.capturePreviewBitmap(tabId)
+            if (bmp != null) {
+                _tabPreviews.update { current -> current + (tabId to bmp) }
+            }
+        }
+    }
+
     fun selectTab(tabId: String) {
         val previous = uiState.value.activeTab
+        if (previous != null && !previous.isNewTabPage) {
+            captureTabPreview(previous.id)
+        }
         _activeTabId.value = tabId
         val next = _tabs.value.firstOrNull { it.id == tabId }
         adClickManager.setActiveTabId(
@@ -460,6 +507,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun closeTab(tabId: String) {
         webViewRegistry.destroyTab(tabId)
         adClickManager.clearTabId(tabId)
+        _tabPreviews.update { it - tabId }
         val remaining = _tabs.value.filterNot { it.id == tabId }
         if (remaining.isEmpty()) {
             val freshId = UUID.randomUUID().toString()
@@ -478,6 +526,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun closeAllTabs() {
         webViewRegistry.destroyAll()
         adClickManager.clearAll()
+        _tabPreviews.value = emptyMap()
         val freshId = UUID.randomUUID().toString()
         _tabs.value = listOf(BrowserTab(id = freshId))
         _activeTabId.value = freshId
@@ -538,6 +587,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private fun resetTabToNewTabPage(tabId: String) {
         val wasIncognito = _tabs.value.firstOrNull { it.id == tabId }?.isIncognito == true
         webViewRegistry.destroyTab(tabId)
+        _tabPreviews.update { it - tabId }
         _cameloPlayerOffer.value = null
         _segmentPrompt.value = null
         _tabs.update { list ->
@@ -794,6 +844,92 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.clearTrackerLogs() }
     }
 
+    // Smart Personalized News Feed
+    fun setSmartNewsMode(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setSmartNewsMode(enabled)
+            refreshNewsFeed(smartModeOverride = enabled)
+        }
+    }
+
+    fun refreshNewsFeed(smartModeOverride: Boolean? = null) {
+        viewModelScope.launch {
+            val currentSettings = prefs.settingsFlow.first()
+            val historyList = repository.history.first()
+            val bookmarkList = repository.bookmarks.first()
+            val useSmart = smartModeOverride ?: currentSettings.smartNewsMode
+
+            val previewAnalysis = newsRepository.analyzeUserInterests(
+                history = historyList,
+                bookmarks = bookmarkList,
+                language = currentSettings.appLanguage,
+            )
+            _newsFeed.update {
+                it.copy(
+                    analysis = previewAnalysis,
+                    isLoading = true,
+                    errorMessage = null,
+                )
+            }
+
+            val result = newsRepository.fetchPersonalizedFeed(
+                history = historyList,
+                bookmarks = bookmarkList,
+                language = currentSettings.appLanguage,
+                smartMode = useSmart,
+            )
+            result.onSuccess { (articles, analysis) ->
+                _newsFeed.value = NewsFeedState(
+                    articles = articles,
+                    analysis = analysis,
+                    isLoading = false,
+                    errorMessage = null,
+                    lastUpdatedAt = System.currentTimeMillis(),
+                )
+            }.onFailure { err ->
+                _newsFeed.update {
+                    it.copy(
+                        analysis = previewAnalysis,
+                        isLoading = false,
+                        errorMessage = err.message ?: "Unable to load news",
+                    )
+                }
+            }
+        }
+    }
+
+    // GitHub Release Notifications & Checks
+    fun setReleaseNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setReleaseNotificationsEnabled(enabled)
+            releaseManager.schedulePeriodicChecks(enabled)
+            if (enabled) {
+                checkForGitHubRelease(notifyIfNew = true)
+            }
+        }
+    }
+
+    fun checkForGitHubRelease(notifyIfNew: Boolean = true) {
+        viewModelScope.launch {
+            _releaseStatus.value = ReleaseCheckStatus.Checking
+            val status = releaseManager.fetchLatestRelease()
+            prefs.setLastCheckedReleaseAt(System.currentTimeMillis())
+            _releaseStatus.value = status
+
+            if (notifyIfNew && status is ReleaseCheckStatus.UpdateAvailable) {
+                val currentPrefs = prefs.settingsFlow.first()
+                if (currentPrefs.releaseNotificationsEnabled &&
+                    status.release.tagName != currentPrefs.lastNotifiedReleaseTag
+                ) {
+                    val posted = releaseManager.postReleaseNotification(status.release)
+                    if (posted) {
+                        prefs.setLastNotifiedReleaseTag(status.release.tagName)
+                    }
+                }
+            }
+        }
+    }
+
     // Segment Skip interactions
     fun skipSponsoredSegment(endSec: Int) {
         val tab = uiState.value.activeTab ?: return
@@ -883,6 +1019,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                     repository.recordHistory(resolvedTitle ?: url, url)
                 }
             }
+            captureTabPreview(tabId)
+            mainHandler.postDelayed({ captureTabPreview(tabId) }, 350L)
         }
     }
 
@@ -1051,5 +1189,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val cameloPlayerOffer: CameloPlayerOverlayOffer?,
         val segmentPrompt: SegmentPromptState?,
         val snackbarMessage: String?,
+    )
+
+    private data class LiveFeedBundle(
+        val tabPreviews: Map<String, ImageBitmap>,
+        val newsFeed: NewsFeedState,
+        val releaseStatus: ReleaseCheckStatus,
     )
 }

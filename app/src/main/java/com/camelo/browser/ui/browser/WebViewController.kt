@@ -3,8 +3,11 @@ package com.camelo.browser.ui.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -70,6 +73,25 @@ class WebViewRegistry(
 
     fun getIfExists(tabId: String): WebView? = webViews[tabId]
 
+    fun capturePreviewBitmap(tabId: String, targetWidthPx: Int = 340): ImageBitmap? {
+        val webView = webViews[tabId] ?: return null
+        val w = webView.width
+        val h = webView.height
+        if (w <= 0 || h <= 0) return null
+
+        val scale = targetWidthPx.toFloat() / w.toFloat()
+        val targetHeight = (h * scale).toInt().coerceIn(200, 480)
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(targetWidthPx, targetHeight, Bitmap.Config.RGB_565)
+            val canvas = Canvas(bitmap)
+            canvas.save()
+            canvas.scale(scale, scale)
+            webView.draw(canvas)
+            canvas.restore()
+            bitmap.asImageBitmap()
+        }.getOrNull()
+    }
+
     fun applyTextZoomToAll(percent: Int) {
         webViews.values.forEach { it.settings.textZoom = percent }
     }
@@ -78,17 +100,19 @@ class WebViewRegistry(
         currentDocUrls.remove(tabId)
         val wasIncognito = incognitoTabIds.remove(tabId)
         webViews.remove(tabId)?.let { webView ->
-            webView.stopLoading()
-            webView.clearHistory()
-            if (wasIncognito) {
-                webView.clearCache(true)
-                webView.clearFormData()
+            runCatching {
+                webView.stopLoading()
+                webView.clearHistory()
+                if (wasIncognito) {
+                    webView.clearCache(true)
+                    webView.clearFormData()
+                }
+                webView.removeJavascriptInterface("CameloBridge")
+                webView.destroy()
             }
-            webView.removeJavascriptInterface("CameloBridge")
-            webView.destroy()
         }
         if (wasIncognito && incognitoTabIds.isEmpty()) {
-            CookieManager.getInstance().flush()
+            runCatching { CookieManager.getInstance().flush() }
         }
     }
 
@@ -98,33 +122,37 @@ class WebViewRegistry(
     }
 
     fun clearBrowserDataPreservingFireproof(fireproofDomains: Set<String>) {
-        val cookieManager = CookieManager.getInstance()
-        val preservedCookies = mutableMapOf<String, String>()
-        for (domain in fireproofDomains) {
-            val httpsUrl = "https://$domain"
-            val cookie = cookieManager.getCookie(httpsUrl)
-            if (!cookie.isNullOrBlank()) {
-                preservedCookies[httpsUrl] = cookie
-            }
-        }
-
-        cookieManager.removeAllCookies {
-            for ((url, cookieHeader) in preservedCookies) {
-                cookieHeader.split(";").forEach { singleCookie ->
-                    val trimmed = singleCookie.trim()
-                    if (trimmed.isNotEmpty()) {
-                        cookieManager.setCookie(url, trimmed)
-                    }
+        runCatching {
+            val cookieManager = CookieManager.getInstance()
+            val preservedCookies = mutableMapOf<String, String>()
+            for (domain in fireproofDomains) {
+                val httpsUrl = "https://$domain"
+                val cookie = cookieManager.getCookie(httpsUrl)
+                if (!cookie.isNullOrBlank()) {
+                    preservedCookies[httpsUrl] = cookie
                 }
             }
-            cookieManager.flush()
+
+            cookieManager.removeAllCookies {
+                for ((url, cookieHeader) in preservedCookies) {
+                    cookieHeader.split(";").forEach { singleCookie ->
+                        val trimmed = singleCookie.trim()
+                        if (trimmed.isNotEmpty()) {
+                            cookieManager.setCookie(url, trimmed)
+                        }
+                    }
+                }
+                cookieManager.flush()
+            }
         }
 
-        WebStorage.getInstance().deleteAllData()
+        runCatching { WebStorage.getInstance().deleteAllData() }
         webViews.values.forEach { webView ->
-            webView.clearCache(true)
-            webView.clearFormData()
-            webView.clearHistory()
+            runCatching {
+                webView.clearCache(true)
+                webView.clearFormData()
+                webView.clearHistory()
+            }
         }
     }
 
@@ -136,7 +164,8 @@ class WebViewRegistry(
     }
 
     private fun applyUserAgent(settings: WebSettings, desktopMode: Boolean) {
-        val defaultUa = WebSettings.getDefaultUserAgent(context)
+        val defaultUa = runCatching { WebSettings.getDefaultUserAgent(context) }
+            .getOrDefault("Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36")
         if (desktopMode) {
             settings.userAgentString = defaultUa
                 .replace("Mobile", "")
@@ -173,8 +202,10 @@ class WebViewRegistry(
                 }
                 applyUserAgent(this, desktopMode)
             }
-            CookieManager.getInstance().setAcceptCookie(!isIncognito)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+            runCatching {
+                CookieManager.getInstance().setAcceptCookie(!isIncognito)
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+            }
 
             setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
                 listener.onDownloadRequested(

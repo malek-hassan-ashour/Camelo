@@ -211,4 +211,48 @@
     <string name="undo_skip">Undo Skip</string>
     <string name="dismiss">Dismiss</string>
     <string name="find_in_page_hint">Find in page</string>
+
+    <!-- Discover Stories & Smart Feed -->
+    <string name="discover_stories_title">Discover Stories</string>
+    <string name="smart_feed_label">Smart Mode</string>
+    <string name="smart_feed_on_desc">Personalized from your top browsing topics</string>
+    <string name="smart_feed_off_desc">Showing general live stories</string>
+    <string name="refresh_stories">Refresh stories</string>
+    <string name="stories_loading">Fetching latest stories…</string>
+    <string name="stories_error">Could not reach live news feeds. Tap refresh to retry.</string>
+    <string name="category_tech">Technology</string>
+    <string name="category_science">Science</string>
+    <string name="category_world">World</string>
+    <string name="category_design">Design</string>
+    <string name="matched_for_you">For you • %1$s</string>
+    <string name="tab_loading_preview">Rendering live preview…</string>
+
+    <!-- Updates, Notifications & Repository -->
+    <string name="section_updates_repo">UPDATES &amp; GITHUB REPOSITORY</string>
+    <string name="release_channel_name">CAMELO Releases</string>
+    <string name="release_channel_desc">Alerts whenever a new CAMELO release is published on GitHub</string>
+    <string name="release_alerts_title">GitHub Release Notifications</string>
+    <string name="release_alerts_subtitle_on">Monitoring GitHub Releases automatically</string>
+    <string name="release_alerts_subtitle_off">Notify whenever a new CAMELO release is published</string>
+    <string name="release_permission_denied">Notification permission is needed to alert you of new releases</string>
+    <string name="check_updates_title">Check for Updates</string>
+    <string name="check_updates_idle">Installed v%1$s • Tap to check GitHub</string>
+    <string name="check_updates_checking">Checking GitHub Releases…</string>
+    <string name="check_updates_up_to_date">Up to date (%1$s)</string>
+    <string name="check_updates_no_releases">v%1$s • No public GitHub releases yet</string>
+    <string name="check_updates_available">New release available: %1$s</string>
+    <string name="check_updates_error">Check failed (%1$s)</string>
+    <string name="release_dialog_title">CAMELO Release Monitor</string>
+    <string name="release_notification_title">New CAMELO Release: %1$s</string>
+    <string name="release_notification_fallback_body">Version %1$s is now published on GitHub. Tap to view release notes.</string>
+    <string name="open_release_on_github">Open Release</string>
+    <string name="check_again">Check Again</string>
+    <string name="repo_card_title">Official GitHub Repository</string>
+    <string name="repo_card_desc">Explore CAMELO’s open-source Kotlin &amp; Jetpack Compose codebase, inspect built-in tracker &amp; ad-blocking engines, track upcoming releases, and contribute directly on GitHub.</string>
+    <string name="open_repository">Open Repository</string>
+    <string name="copy_repo_link">Copy Link</string>
+    <string name="repo_link_copied">Repository link copied</string>
+    <string name="settings_hero_subtitle">Minimalist open-source privacy browser built with Jetpack Compose</string>
+    <string name="settings_smart_news_title">Smart Personalized News</string>
+    <string name="settings_smart_news_subtitle">Curate Discover Stories from topics you browse most</string>
 </resources>

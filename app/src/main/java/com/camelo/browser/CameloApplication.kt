@@ -4,7 +4,9 @@ import android.app.Application
 import com.camelo.browser.data.downloads.DownloadController
 import com.camelo.browser.data.local.CameloDatabase
 import com.camelo.browser.data.local.CameloRepository
+import com.camelo.browser.data.news.NewsRepository
 import com.camelo.browser.data.preferences.PrivacyPreferencesRepository
+import com.camelo.browser.data.updates.GitHubReleaseManager
 import com.camelo.browser.privacy.AdClickAttributionManager
 
 class AppContainer(application: Application) {
@@ -13,6 +15,8 @@ class AppContainer(application: Application) {
     val preferencesRepository: PrivacyPreferencesRepository = PrivacyPreferencesRepository(application)
     val adClickAttributionManager: AdClickAttributionManager = AdClickAttributionManager()
     val downloadController: DownloadController = DownloadController(application, repository)
+    val newsRepository: NewsRepository = NewsRepository()
+    val releaseManager: GitHubReleaseManager = GitHubReleaseManager(application)
 }
 
 class CameloApplication : Application() {

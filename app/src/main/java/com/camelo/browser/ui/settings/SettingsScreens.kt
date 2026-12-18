@@ -1,7 +1,20 @@
 package com.camelo.browser.ui.settings
 
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,43 +33,54 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,9 +89,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -76,9 +102,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.camelo.browser.BuildConfig
 import com.camelo.browser.R
 import com.camelo.browser.data.local.FireproofSiteEntity
 import com.camelo.browser.data.preferences.AppLanguage
@@ -89,16 +119,20 @@ import com.camelo.browser.data.preferences.PrivacySettings
 import com.camelo.browser.data.preferences.SearchEngine
 import com.camelo.browser.data.preferences.SegmentSkipMode
 import com.camelo.browser.data.preferences.YouTubeAdBlockingSetting
+import com.camelo.browser.data.updates.GitHubReleaseManager
+import com.camelo.browser.data.updates.ReleaseCheckStatus
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.theme.AppThemeMode
 import com.camelo.browser.ui.theme.CameloTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
     settings: PrivacySettings,
     fireproofCount: Int,
     tabCount: Int,
+    releaseStatus: ReleaseCheckStatus,
     onSetSearchEngine: (SearchEngine) -> Unit,
     onSetThemeMode: (AppThemeMode) -> Unit,
     onSetOmnibarPosition: (OmnibarPosition) -> Unit,
@@ -106,6 +140,10 @@ fun SettingsScreen(
     onSetAppLanguage: (AppLanguage) -> Unit,
     onSetLayoutDirectionOverride: (LayoutDirectionOverride) -> Unit,
     onSetAutoClearOnExit: (Boolean) -> Unit,
+    onSetSmartNewsMode: (Boolean) -> Unit,
+    onSetReleaseNotificationsEnabled: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onOpenUrl: (String) -> Unit,
     onOpenFireDialog: () -> Unit,
     onOpenPrivacyCenter: () -> Unit,
     onOpenAdBlocking: () -> Unit,
@@ -120,6 +158,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val currentLayoutDirection = LocalLayoutDirection.current
     val isRtlActive = currentLayoutDirection == LayoutDirection.Rtl
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -127,6 +167,21 @@ fun SettingsScreen(
     var showFontSizeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showReleaseDialog by remember { mutableStateOf(false) }
+
+    val permissionDeniedMsg = stringResource(R.string.release_permission_denied)
+    val repoCopiedMsg = stringResource(R.string.repo_link_copied)
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            onSetReleaseNotificationsEnabled(true)
+        } else {
+            onSetReleaseNotificationsEnabled(false)
+            scope.launch { snackbarHostState.showSnackbar(permissionDeniedMsg) }
+        }
+    }
 
     val fontSizeLabel = when (settings.fontSizePercent) {
         85 -> stringResource(R.string.font_size_small)
@@ -147,9 +202,19 @@ fun SettingsScreen(
         AppLanguage.ARABIC -> stringResource(R.string.language_arabic)
     }
 
+    val updateSubtitle = when (releaseStatus) {
+        ReleaseCheckStatus.Idle -> stringResource(R.string.check_updates_idle, BuildConfig.VERSION_NAME)
+        ReleaseCheckStatus.Checking -> stringResource(R.string.check_updates_checking)
+        ReleaseCheckStatus.NoReleasesYet -> stringResource(R.string.check_updates_no_releases, BuildConfig.VERSION_NAME)
+        is ReleaseCheckStatus.UpToDate -> stringResource(R.string.check_updates_up_to_date, releaseStatus.latestRelease.tagName)
+        is ReleaseCheckStatus.UpdateAvailable -> stringResource(R.string.check_updates_available, releaseStatus.release.tagName)
+        is ReleaseCheckStatus.Error -> stringResource(R.string.check_updates_error, releaseStatus.message)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CameloBrandTopBar(
                 isProtected = settings.trackerBlockingEnabled,
@@ -170,205 +235,470 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(CameloTheme.gradients.canvasBrush)
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Settings Heading + gear icon (PDF Page 8)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 620.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-
-            // GENERAL
-            SettingsGroupHeader(stringResource(R.string.section_general))
-            SettingsGroupCard {
-                SettingsNavRow(
-                    icon = Icons.Outlined.Search,
-                    title = stringResource(R.string.search_engine_title),
-                    subtitle = settings.searchEngine.displayName,
-                    onClick = { showSearchEngineDialog = true },
-                    testTag = "settings_search_engine",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.Public,
-                    title = stringResource(R.string.default_browser_title),
-                    subtitle = stringResource(R.string.default_browser_subtitle),
-                    onClick = {
-                        val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // Hero Profile Banner Card (Executive Layout Upgrade)
+                Card(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(CameloTheme.gradients.heroCardBrush)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.size(56.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.img_camelo_launcher),
+                                    contentDescription = stringResource(R.string.brand_wordmark),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_title),
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(100.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    ) {
+                                        Text(
+                                            text = "v${BuildConfig.VERSION_NAME}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = stringResource(R.string.settings_hero_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                        runCatching { context.startActivity(intent) }
-                    },
-                    testTag = "settings_default_browser",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.Shield,
-                    title = stringResource(R.string.address_bar_position_title),
-                    subtitle = stringResource(
-                        if (settings.omnibarPosition == OmnibarPosition.TOP) R.string.address_bar_top else R.string.address_bar_bottom,
-                    ),
-                    onClick = { showOmnibarDialog = true },
-                    testTag = "settings_omnibar_position",
-                )
-            }
 
-            // APPEARANCE
-            SettingsGroupHeader(stringResource(R.string.section_appearance))
-            SettingsGroupCard {
-                SettingsNavRow(
-                    icon = Icons.Outlined.Palette,
-                    title = stringResource(R.string.theme_title),
-                    subtitle = themeLabel,
-                    onClick = { showThemeDialog = true },
-                    testTag = "settings_theme",
-                )
-                GroupDivider()
-                SettingsToggleRow(
-                    icon = Icons.Outlined.DarkMode,
-                    title = stringResource(R.string.dark_mode_title),
-                    subtitle = themeLabel,
-                    checked = settings.themeMode == AppThemeMode.DARK,
-                    onCheckedChange = { checked ->
-                        onSetThemeMode(if (checked) AppThemeMode.DARK else AppThemeMode.LIGHT)
-                    },
-                    testTag = "settings_dark_mode_switch",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.FormatSize,
-                    title = stringResource(R.string.font_size_title),
-                    subtitle = fontSizeLabel,
-                    onClick = { showFontSizeDialog = true },
-                    testTag = "settings_font_size",
-                )
-                GroupDivider()
-                SettingsToggleRow(
-                    icon = Icons.Outlined.SwapHoriz,
-                    title = stringResource(R.string.rtl_toggle_title),
-                    subtitle = stringResource(
-                        if (isRtlActive) R.string.rtl_toggle_subtitle_rtl else R.string.rtl_toggle_subtitle_ltr,
-                    ),
-                    checked = isRtlActive,
-                    onCheckedChange = { wantRtl ->
-                        onSetLayoutDirectionOverride(
-                            if (wantRtl) LayoutDirectionOverride.RTL else LayoutDirectionOverride.LTR,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SettingsHeroStatChip(
+                                icon = Icons.Outlined.Search,
+                                label = settings.searchEngine.displayName,
+                                onClick = { showSearchEngineDialog = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                            SettingsHeroStatChip(
+                                icon = Icons.Outlined.Shield,
+                                label = stringResource(
+                                    if (settings.trackerBlockingEnabled) R.string.shield_on else R.string.shield_off,
+                                ),
+                                onClick = onOpenPrivacyCenter,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                // GENERAL
+                SettingsGroupHeader(stringResource(R.string.section_general))
+                SettingsGroupCard {
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Search,
+                        title = stringResource(R.string.search_engine_title),
+                        subtitle = settings.searchEngine.displayName,
+                        onClick = { showSearchEngineDialog = true },
+                        testTag = "settings_search_engine",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Public,
+                        title = stringResource(R.string.default_browser_title),
+                        subtitle = stringResource(R.string.default_browser_subtitle),
+                        onClick = {
+                            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(intent) }
+                        },
+                        testTag = "settings_default_browser",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Shield,
+                        title = stringResource(R.string.address_bar_position_title),
+                        subtitle = stringResource(
+                            if (settings.omnibarPosition == OmnibarPosition.TOP) R.string.address_bar_top else R.string.address_bar_bottom,
+                        ),
+                        onClick = { showOmnibarDialog = true },
+                        testTag = "settings_omnibar_position",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = stringResource(R.string.settings_smart_news_title),
+                        subtitle = stringResource(R.string.settings_smart_news_subtitle),
+                        checked = settings.smartNewsMode,
+                        onCheckedChange = onSetSmartNewsMode,
+                        testTag = "settings_smart_news_switch",
+                    )
+                }
+
+                // APPEARANCE
+                SettingsGroupHeader(stringResource(R.string.section_appearance))
+                SettingsGroupCard {
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Palette,
+                        title = stringResource(R.string.theme_title),
+                        subtitle = themeLabel,
+                        onClick = { showThemeDialog = true },
+                        testTag = "settings_theme",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.DarkMode,
+                        title = stringResource(R.string.dark_mode_title),
+                        subtitle = themeLabel,
+                        checked = settings.themeMode == AppThemeMode.DARK,
+                        onCheckedChange = { checked ->
+                            onSetThemeMode(if (checked) AppThemeMode.DARK else AppThemeMode.LIGHT)
+                        },
+                        testTag = "settings_dark_mode_switch",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.FormatSize,
+                        title = stringResource(R.string.font_size_title),
+                        subtitle = fontSizeLabel,
+                        onClick = { showFontSizeDialog = true },
+                        testTag = "settings_font_size",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.SwapHoriz,
+                        title = stringResource(R.string.rtl_toggle_title),
+                        subtitle = stringResource(
+                            if (isRtlActive) R.string.rtl_toggle_subtitle_rtl else R.string.rtl_toggle_subtitle_ltr,
+                        ),
+                        checked = isRtlActive,
+                        onCheckedChange = { wantRtl ->
+                            onSetLayoutDirectionOverride(
+                                if (wantRtl) LayoutDirectionOverride.RTL else LayoutDirectionOverride.LTR,
+                            )
+                        },
+                        testTag = "settings_rtl_toggle_switch",
+                    )
+                }
+
+                // PRIVACY & SECURITY
+                SettingsGroupHeader(stringResource(R.string.section_privacy_security))
+                SettingsGroupCard {
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Shield,
+                        title = stringResource(R.string.privacy_center_title),
+                        subtitle = stringResource(
+                            if (settings.trackerBlockingEnabled) R.string.enhanced_protection_active else R.string.protection_paused,
+                        ),
+                        onClick = onOpenPrivacyCenter,
+                        testTag = "settings_privacy_center",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        title = stringResource(R.string.clear_browsing_data_title),
+                        subtitle = stringResource(R.string.clear_browsing_data_subtitle),
+                        onClick = onOpenFireDialog,
+                        testTag = "settings_clear_browsing_data",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Whatshot,
+                        title = stringResource(R.string.fireproof_sites_title),
+                        subtitle = if (fireproofCount == 0) {
+                            stringResource(R.string.fireproof_none)
+                        } else {
+                            stringResource(R.string.fireproof_count, fireproofCount)
+                        },
+                        onClick = onOpenFireproofSites,
+                        testTag = "settings_fireproof_sites",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        title = stringResource(R.string.auto_clear_on_exit_title),
+                        subtitle = stringResource(R.string.auto_clear_on_exit_subtitle),
+                        checked = settings.autoClearOnExit,
+                        onCheckedChange = onSetAutoClearOnExit,
+                        testTag = "settings_auto_clear_switch",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Block,
+                        title = stringResource(R.string.ad_blocking_title),
+                        subtitle = stringResource(R.string.segment_skip_title),
+                        onClick = onOpenAdBlocking,
+                        testTag = "settings_ad_blocking",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.PlayCircle,
+                        title = stringResource(R.string.camelo_player_title),
+                        subtitle = when (settings.cameloPlayerMode) {
+                            CameloPlayerMode.ALWAYS -> stringResource(R.string.mode_always)
+                            CameloPlayerMode.ASK_EVERY_TIME -> stringResource(R.string.mode_ask_every_time)
+                            CameloPlayerMode.NEVER -> stringResource(R.string.mode_never)
+                        },
+                        onClick = onOpenCameloPlayer,
+                        testTag = "settings_camelo_player",
+                    )
+                }
+
+                // UPDATES & OFFICIAL GITHUB REPOSITORY
+                SettingsGroupHeader(stringResource(R.string.section_updates_repo))
+                SettingsGroupCard {
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.NotificationsActive,
+                        title = stringResource(R.string.release_alerts_title),
+                        subtitle = stringResource(
+                            if (settings.releaseNotificationsEnabled) R.string.release_alerts_subtitle_on
+                            else R.string.release_alerts_subtitle_off,
+                        ),
+                        checked = settings.releaseNotificationsEnabled,
+                        onCheckedChange = { enable ->
+                            if (!enable) {
+                                onSetReleaseNotificationsEnabled(false)
+                            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    onSetReleaseNotificationsEnabled(true)
+                                } else {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            } else {
+                                onSetReleaseNotificationsEnabled(true)
+                            }
+                        },
+                        testTag = "settings_release_notifications_switch",
+                    )
+                    GroupDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 60.dp)
+                            .clickable {
+                                onCheckForUpdates()
+                                showReleaseDialog = true
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("settings_check_updates"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        SettingsIconContainer(
+                            icon = Icons.Outlined.SystemUpdateAlt,
+                            highlighted = releaseStatus is ReleaseCheckStatus.UpdateAvailable,
                         )
-                    },
-                    testTag = "settings_rtl_toggle_switch",
-                )
-            }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .animateContentSize(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.check_updates_title),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = updateSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (releaseStatus is ReleaseCheckStatus.UpdateAvailable) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                        AnimatedContent(
+                            targetState = releaseStatus is ReleaseCheckStatus.Checking,
+                            transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                            label = "update_check_trailing",
+                        ) { isChecking ->
+                            if (isChecking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                    GroupDivider()
+                    // Official GitHub Repository Showcase
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            SettingsIconContainer(icon = Icons.Outlined.Code, highlighted = true)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.repo_card_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "${GitHubReleaseManager.REPO_OWNER}/${GitHubReleaseManager.REPO_NAME}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
 
-            // PRIVACY & SECURITY
-            SettingsGroupHeader(stringResource(R.string.section_privacy_security))
-            SettingsGroupCard {
-                SettingsNavRow(
-                    icon = Icons.Outlined.Shield,
-                    title = stringResource(R.string.privacy_center_title),
-                    subtitle = stringResource(
-                        if (settings.trackerBlockingEnabled) R.string.enhanced_protection_active else R.string.protection_paused,
-                    ),
-                    onClick = onOpenPrivacyCenter,
-                    testTag = "settings_privacy_center",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.DeleteOutline,
-                    title = stringResource(R.string.clear_browsing_data_title),
-                    subtitle = stringResource(R.string.clear_browsing_data_subtitle),
-                    onClick = onOpenFireDialog,
-                    testTag = "settings_clear_browsing_data",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.Whatshot,
-                    title = stringResource(R.string.fireproof_sites_title),
-                    subtitle = if (fireproofCount == 0) {
-                        stringResource(R.string.fireproof_none)
-                    } else {
-                        stringResource(R.string.fireproof_count, fireproofCount)
-                    },
-                    onClick = onOpenFireproofSites,
-                    testTag = "settings_fireproof_sites",
-                )
-                GroupDivider()
-                SettingsToggleRow(
-                    icon = Icons.Outlined.DeleteOutline,
-                    title = stringResource(R.string.auto_clear_on_exit_title),
-                    subtitle = stringResource(R.string.auto_clear_on_exit_subtitle),
-                    checked = settings.autoClearOnExit,
-                    onCheckedChange = onSetAutoClearOnExit,
-                    testTag = "settings_auto_clear_switch",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.Block,
-                    title = stringResource(R.string.ad_blocking_title),
-                    subtitle = stringResource(R.string.segment_skip_title),
-                    onClick = onOpenAdBlocking,
-                    testTag = "settings_ad_blocking",
-                )
-                GroupDivider()
-                SettingsNavRow(
-                    icon = Icons.Outlined.PlayCircle,
-                    title = stringResource(R.string.camelo_player_title),
-                    subtitle = when (settings.cameloPlayerMode) {
-                        CameloPlayerMode.ALWAYS -> stringResource(R.string.mode_always)
-                        CameloPlayerMode.ASK_EVERY_TIME -> stringResource(R.string.mode_ask_every_time)
-                        CameloPlayerMode.NEVER -> stringResource(R.string.mode_never)
-                    },
-                    onClick = onOpenCameloPlayer,
-                    testTag = "settings_camelo_player",
-                )
-            }
+                        Text(
+                            text = stringResource(R.string.repo_card_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
 
-            // LANGUAGES
-            SettingsGroupHeader(stringResource(R.string.section_languages))
-            SettingsGroupCard {
-                SettingsNavRow(
-                    icon = Icons.Outlined.Language,
-                    title = stringResource(R.string.language_title),
-                    subtitle = languageLabel,
-                    onClick = { showLanguageDialog = true },
-                    testTag = "settings_language",
-                )
-            }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = GitHubReleaseManager.REPO_URL,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            )
+                        }
 
-            // ABOUT
-            SettingsGroupHeader(stringResource(R.string.section_about))
-            SettingsGroupCard {
-                SettingsNavRow(
-                    icon = Icons.Outlined.Info,
-                    title = stringResource(R.string.about_camelo_title),
-                    subtitle = "${stringResource(R.string.version_label)} • ${stringResource(R.string.developer_credit_label)}",
-                    onClick = { showAboutDialog = true },
-                    testTag = "settings_about_camelo",
-                )
-            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Button(
+                                onClick = { onOpenUrl(GitHubReleaseManager.REPO_URL) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("open_github_repo_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(
+                                    text = stringResource(R.string.open_repository),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                    clipboard?.setPrimaryClip(
+                                        ClipData.newPlainText("CAMELO GitHub", GitHubReleaseManager.REPO_URL),
+                                    )
+                                    scope.launch { snackbarHostState.showSnackbar(repoCopiedMsg) }
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("copy_github_repo_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ContentCopy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text(stringResource(R.string.copy_repo_link))
+                            }
+                        }
+                    }
+                }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                // LANGUAGES
+                SettingsGroupHeader(stringResource(R.string.section_languages))
+                SettingsGroupCard {
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Language,
+                        title = stringResource(R.string.language_title),
+                        subtitle = languageLabel,
+                        onClick = { showLanguageDialog = true },
+                        testTag = "settings_language",
+                    )
+                }
+
+                // ABOUT
+                SettingsGroupHeader(stringResource(R.string.section_about))
+                SettingsGroupCard {
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Info,
+                        title = stringResource(R.string.about_camelo_title),
+                        subtitle = "${stringResource(R.string.version_label)} • ${stringResource(R.string.developer_credit_label)}",
+                        onClick = { showAboutDialog = true },
+                        testTag = "settings_about_camelo",
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+            }
         }
     }
 
@@ -453,6 +783,83 @@ fun SettingsScreen(
         )
     }
 
+    if (showReleaseDialog) {
+        AlertDialog(
+            onDismissRequest = { showReleaseDialog = false },
+            title = { Text(stringResource(R.string.release_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = updateSubtitle,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    when (releaseStatus) {
+                        ReleaseCheckStatus.Checking -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                Text(
+                                    text = GitHubReleaseManager.REPO_RELEASES_URL,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        is ReleaseCheckStatus.UpdateAvailable -> {
+                            if (releaseStatus.release.body.isNotBlank()) {
+                                Text(
+                                    text = releaseStatus.release.body.take(400),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        is ReleaseCheckStatus.UpToDate -> {
+                            if (releaseStatus.latestRelease.body.isNotBlank()) {
+                                Text(
+                                    text = releaseStatus.latestRelease.body.take(300),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        ReleaseCheckStatus.NoReleasesYet,
+                        ReleaseCheckStatus.Idle,
+                        is ReleaseCheckStatus.Error -> {
+                            Text(
+                                text = GitHubReleaseManager.REPO_RELEASES_URL,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                val targetUrl = when (releaseStatus) {
+                    is ReleaseCheckStatus.UpdateAvailable -> releaseStatus.release.htmlUrl
+                    is ReleaseCheckStatus.UpToDate -> releaseStatus.latestRelease.htmlUrl
+                    else -> GitHubReleaseManager.REPO_RELEASES_URL
+                }
+                TextButton(
+                    onClick = {
+                        showReleaseDialog = false
+                        onOpenUrl(targetUrl)
+                    },
+                ) {
+                    Text(stringResource(R.string.open_release_on_github))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCheckForUpdates) {
+                    Text(stringResource(R.string.check_again))
+                }
+            },
+        )
+    }
+
     if (showAboutDialog) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = false },
@@ -466,6 +873,15 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.developer_credit_label),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    )
+                    Text(
+                        text = GitHubReleaseManager.REPO_URL,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            showAboutDialog = false
+                            onOpenUrl(GitHubReleaseManager.REPO_URL)
+                        },
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Text(
@@ -484,6 +900,66 @@ fun SettingsScreen(
                     Text(stringResource(R.string.done_action))
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun SettingsHeroStatChip(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsIconContainer(
+    icon: ImageVector,
+    highlighted: Boolean = false,
+) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(
+                if (highlighted) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -839,9 +1315,9 @@ fun FireproofSitesScreen(
 private fun SettingsGroupHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -849,9 +1325,11 @@ private fun SettingsGroupHeader(title: String) {
 private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize(),
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }
@@ -876,19 +1354,14 @@ private fun SettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 60.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(21.dp),
-        )
+        SettingsIconContainer(icon = icon)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -922,18 +1395,13 @@ private fun SettingsToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 60.dp)
             .clickable { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(21.dp),
-        )
+        SettingsIconContainer(icon = icon, highlighted = checked)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

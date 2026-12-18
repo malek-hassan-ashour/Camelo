@@ -79,6 +79,10 @@ data class PrivacySettings(
     val autoClearOnExit: Boolean = false,
     val encryptedUpgradesCount: Int = 0,
     val adAttributionCount: Int = 0,
+    val smartNewsMode: Boolean = true,
+    val releaseNotificationsEnabled: Boolean = false,
+    val lastNotifiedReleaseTag: String = "",
+    val lastCheckedReleaseAt: Long = 0L,
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -121,6 +125,10 @@ class PrivacyPreferencesRepository(private val context: Context) {
             autoClearOnExit = prefs[KEY_AUTO_CLEAR] ?: false,
             encryptedUpgradesCount = prefs[KEY_ENCRYPTED_COUNT] ?: 0,
             adAttributionCount = prefs[KEY_AD_ATTR_COUNT] ?: 0,
+            smartNewsMode = prefs[KEY_SMART_NEWS_MODE] ?: true,
+            releaseNotificationsEnabled = prefs[KEY_RELEASE_NOTIFICATIONS] ?: false,
+            lastNotifiedReleaseTag = prefs[KEY_LAST_RELEASE_TAG] ?: "",
+            lastCheckedReleaseAt = prefs[KEY_LAST_RELEASE_CHECK_AT]?.toLongOrNull() ?: 0L,
         )
     }
 
@@ -211,6 +219,22 @@ class PrivacyPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setSmartNewsMode(enabled: Boolean) {
+        dataStore.edit { it[KEY_SMART_NEWS_MODE] = enabled }
+    }
+
+    suspend fun setReleaseNotificationsEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_RELEASE_NOTIFICATIONS] = enabled }
+    }
+
+    suspend fun setLastNotifiedReleaseTag(tag: String) {
+        dataStore.edit { it[KEY_LAST_RELEASE_TAG] = tag }
+    }
+
+    suspend fun setLastCheckedReleaseAt(timestampMs: Long) {
+        dataStore.edit { it[KEY_LAST_RELEASE_CHECK_AT] = timestampMs.toString() }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -232,5 +256,9 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_AUTO_CLEAR = booleanPreferencesKey("auto_clear_on_exit")
         private val KEY_ENCRYPTED_COUNT = intPreferencesKey("encrypted_upgrades_count")
         private val KEY_AD_ATTR_COUNT = intPreferencesKey("ad_attribution_count")
+        private val KEY_SMART_NEWS_MODE = booleanPreferencesKey("smart_news_mode")
+        private val KEY_RELEASE_NOTIFICATIONS = booleanPreferencesKey("release_notifications_enabled")
+        private val KEY_LAST_RELEASE_TAG = stringPreferencesKey("last_notified_release_tag")
+        private val KEY_LAST_RELEASE_CHECK_AT = stringPreferencesKey("last_checked_release_at")
     }
 }

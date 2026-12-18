@@ -8,6 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,12 +107,31 @@ class MainActivity : ComponentActivity() {
                     NavHost(
                         navController = navController,
                         startDestination = BrowserRoute,
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(240)) +
+                                slideInHorizontally(animationSpec = tween(240)) { it / 14 }
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(190)) +
+                                slideOutHorizontally(animationSpec = tween(190)) { -it / 16 }
+                        },
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(220)) +
+                                slideInHorizontally(animationSpec = tween(220)) { -it / 14 }
+                        },
+                        popExitTransition = {
+                            fadeOut(animationSpec = tween(190)) +
+                                slideOutHorizontally(animationSpec = tween(190)) { it / 14 }
+                        },
                     ) {
                         composable<BrowserRoute> {
                             BrowserScreen(
                                 uiState = uiState,
                                 viewModel = viewModel,
-                                onOpenTabSwitcher = { navigateSingleTop(TabSwitcherRoute) },
+                                onOpenTabSwitcher = {
+                                    viewModel.captureActiveTabPreview()
+                                    navigateSingleTop(TabSwitcherRoute)
+                                },
                                 onOpenBookmarks = {
                                     startLibraryOnHistory = false
                                     navigateSingleTop(BookmarksRoute)
@@ -127,6 +151,7 @@ class MainActivity : ComponentActivity() {
                             TabSwitcherScreen(
                                 tabs = uiState.tabs,
                                 activeTabId = uiState.activeTabId,
+                                tabPreviews = uiState.tabPreviews,
                                 isProtected = uiState.settings.trackerBlockingEnabled,
                                 onSelectTab = viewModel::selectTab,
                                 onCloseTab = viewModel::closeTab,
@@ -215,6 +240,7 @@ class MainActivity : ComponentActivity() {
                                 settings = uiState.settings,
                                 fireproofCount = uiState.fireproofDomains.size,
                                 tabCount = uiState.tabs.size,
+                                releaseStatus = uiState.releaseStatus,
                                 onSetSearchEngine = viewModel::setSearchEngine,
                                 onSetThemeMode = viewModel::setThemeMode,
                                 onSetOmnibarPosition = viewModel::setOmnibarPosition,
@@ -222,13 +248,23 @@ class MainActivity : ComponentActivity() {
                                 onSetAppLanguage = viewModel::setAppLanguage,
                                 onSetLayoutDirectionOverride = viewModel::setLayoutDirectionOverride,
                                 onSetAutoClearOnExit = viewModel::setAutoClearOnExit,
+                                onSetSmartNewsMode = viewModel::setSmartNewsMode,
+                                onSetReleaseNotificationsEnabled = viewModel::setReleaseNotificationsEnabled,
+                                onCheckForUpdates = { viewModel.checkForGitHubRelease(notifyIfNew = true) },
+                                onOpenUrl = { url ->
+                                    viewModel.navigateActiveTab(url)
+                                    navigateHome()
+                                },
                                 onOpenFireDialog = { showGlobalFireSheet = true },
                                 onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
                                 onOpenAdBlocking = { navigateSingleTop(AdBlockingSettingsRoute) },
                                 onOpenCameloPlayer = { navigateSingleTop(CameloPlayerSettingsRoute) },
                                 onOpenFireproofSites = { navigateSingleTop(FireproofSitesRoute) },
                                 onNavigateHome = navigateHome,
-                                onNavigateTabs = { navigateSingleTop(TabSwitcherRoute) },
+                                onNavigateTabs = {
+                                    viewModel.captureActiveTabPreview()
+                                    navigateSingleTop(TabSwitcherRoute)
+                                },
                                 onNavigateBookmarks = {
                                     startLibraryOnHistory = false
                                     navigateSingleTop(BookmarksRoute)
@@ -315,7 +351,9 @@ class MainActivity : ComponentActivity() {
                                     putExtra(Intent.EXTRA_SUBJECT, activeTab.title)
                                     putExtra(Intent.EXTRA_TEXT, url)
                                 }
-                                baseContext.startActivity(Intent.createChooser(shareIntent, "Share page"))
+                                runCatching {
+                                    baseContext.startActivity(Intent.createChooser(shareIntent, "Share page"))
+                                }
                             },
                             onToggleFireproof = viewModel::toggleFireproofActiveSite,
                             onTogglePrivacyProtection = viewModel::toggleActiveSitePrivacyProtection,
