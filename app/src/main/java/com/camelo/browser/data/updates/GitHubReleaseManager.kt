@@ -244,9 +244,9 @@ class GitHubReleaseManager(private val context: Context) {
 
     companion object {
         const val REPO_OWNER = "malek-hassan-ashour"
-        const val REPO_NAME = "camelo"
-        const val REPO_URL = "https://github.com/malek-hassan-ashour/camelo"
-        const val REPO_RELEASES_URL = "https://github.com/malek-hassan-ashour/camelo/releases"
+        const val REPO_NAME = "camelo."
+        const val REPO_URL = "https://github.com/malek-hassan-ashour/camelo."
+        const val REPO_RELEASES_URL = "https://github.com/malek-hassan-ashour/camelo./releases"
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
         private const val ALL_RELEASES_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
         private const val CHANNEL_ID = "camelo_releases"
