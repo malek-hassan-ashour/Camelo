@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.graphics.ImageBitmap
 import com.camelo.browser.CameloApplication
+import com.camelo.browser.R
 import com.camelo.browser.data.local.BlockedTrackerLogEntity
 import com.camelo.browser.data.local.BookmarkEntity
 import com.camelo.browser.data.local.DownloadEntity
@@ -28,9 +29,17 @@ import com.camelo.browser.privacy.brave.BraveRuntimeState
 import com.camelo.browser.privacy.fingerprint.FingerprintingAllowlist
 import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
 import com.camelo.browser.privacy.fingerprint.FingerprintingRuntimeState
+import com.camelo.browser.reader.ReaderArticle
+import com.camelo.browser.reader.ReaderArticleExtractor
+import com.camelo.browser.security.SavedCredential
+import com.camelo.browser.translation.LanguagePackInfo
+import com.camelo.browser.translation.TranslationBarState
 import com.camelo.browser.ui.theme.AppThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONTokener
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -91,7 +100,25 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val braveEngine = container.braveAdblockEngine
     private val braveFilterManager = container.braveFilterListManager
     private val fingerprintingManager = container.fingerprintingManager
+    private val passwordVault = container.passwordVault
+    private val translationManager = container.translationManager
+    private val languagePackManager = container.languagePackManager
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val _readerArticle = MutableStateFlow<ReaderArticle?>(null)
+    val readerArticle: StateFlow<ReaderArticle?> = _readerArticle
+
+    private val _isReaderLoading = MutableStateFlow(false)
+    val isReaderLoading: StateFlow<Boolean> = _isReaderLoading
+
+    private val _readerError = MutableStateFlow<String?>(null)
+    val readerError: StateFlow<String?> = _readerError
+
+    val vaultCredentials: StateFlow<List<SavedCredential>> = passwordVault.credentials
+    val vaultError: StateFlow<String?> = passwordVault.lastError
+
+    val translationState: StateFlow<TranslationBarState> = translationManager.state
+    val translationPacks: StateFlow<List<LanguagePackInfo>> = languagePackManager.packs
 
     private val initialTabId = UUID.randomUUID().toString()
     private val _tabs = MutableStateFlow(listOf(BrowserTab(id = initialTabId)))
@@ -314,6 +341,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             } else {
                 braveFilterManager.schedulePeriodicUpdates(false)
             }
+            launch { passwordVault.load() }
             refreshNewsFeed()
         }
     }
@@ -547,6 +575,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             sourceTabId = previous?.id,
             sourceTabUrl = previous?.url,
         )
+        webViewRegistry.syncCookiePolicyForActiveTab(next?.isIncognito == true)
         _isOmnibarFocused.value = false
         _cameloPlayerOffer.value = null
         _segmentPrompt.value = null
@@ -563,12 +592,59 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             _tabs.value = listOf(BrowserTab(id = freshId))
             _activeTabId.value = freshId
             adClickManager.setActiveTabId(freshId)
+            webViewRegistry.syncCookiePolicyForActiveTab(false)
         } else {
             _tabs.value = remaining
             if (_activeTabId.value == tabId) {
-                _activeTabId.value = remaining.last().id
-                adClickManager.setActiveTabId(remaining.last().id, remaining.last().url)
+                val next = remaining.last()
+                _activeTabId.value = next.id
+                adClickManager.setActiveTabId(next.id, next.url)
+                webViewRegistry.syncCookiePolicyForActiveTab(next.isIncognito)
             }
+        }
+    }
+
+    fun closeAllIncognitoTabs(showFeedback: Boolean = false) {
+        val incognitoTabs = _tabs.value.filter { it.isIncognito }
+        if (incognitoTabs.isEmpty()) return
+
+        val incognitoIds = incognitoTabs.map { it.id }.toSet()
+        val wasActiveIncognito = _activeTabId.value in incognitoIds
+
+        incognitoIds.forEach { id ->
+            webViewRegistry.destroyTab(id)
+            adClickManager.clearTabId(id)
+        }
+        _tabPreviews.update { previews -> previews - incognitoIds }
+
+        val normalTabs = _tabs.value.filterNot { it.isIncognito }
+        if (normalTabs.isEmpty()) {
+            val freshId = UUID.randomUUID().toString()
+            _tabs.value = listOf(BrowserTab(id = freshId, isIncognito = false))
+            _activeTabId.value = freshId
+            adClickManager.setActiveTabId(freshId)
+        } else {
+            _tabs.value = normalTabs
+            if (wasActiveIncognito) {
+                val next = normalTabs.last()
+                _activeTabId.value = next.id
+                adClickManager.setActiveTabId(next.id, next.url)
+            }
+        }
+
+        if (wasActiveIncognito) {
+            _omnibarInput.value = ""
+            _isOmnibarFocused.value = false
+            _suggestions.value = emptyList()
+            _cameloPlayerOffer.value = null
+            _segmentPrompt.value = null
+            closeFindInPage()
+            translationManager.dismissBar()
+        }
+
+        webViewRegistry.syncCookiePolicyForActiveTab(false)
+        if (showFeedback) {
+            showSnackbar(getApplication<Application>().getString(R.string.incognito_closed_snackbar))
         }
     }
 
@@ -580,6 +656,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         _tabs.value = listOf(BrowserTab(id = freshId))
         _activeTabId.value = freshId
         adClickManager.setActiveTabId(freshId)
+        webViewRegistry.syncCookiePolicyForActiveTab(false)
     }
 
     // Browser Navigation Actions
@@ -693,6 +770,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             webViewRegistry.clearBrowserDataPreservingFireproof(fireproof)
             repository.clearAllHistory()
             adClickManager.clearAll()
+            translationManager.clearCache()
             closeAllTabs()
 
             delay(950)
@@ -1076,6 +1154,121 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // Reader Mode (Readability4J + Jsoup sanitized extraction)
+    fun openReaderModeForActiveTab() {
+        val active = uiState.value.activeTab ?: return
+        if (active.isNewTabPage) {
+            _readerArticle.value = null
+            _readerError.value = "Open an article first to use Reader Mode"
+            return
+        }
+        val webView = webViewRegistry.getIfExists(active.id) ?: return
+        _isReaderLoading.value = true
+        _readerError.value = null
+        _readerArticle.value = null
+
+        val sourceUrl = active.url
+        webView.evaluateJavascript("(function(){return document.documentElement ? document.documentElement.outerHTML : '';})();") { jsonHtml ->
+            viewModelScope.launch {
+                val rawHtml = runCatching {
+                    if (jsonHtml == null || jsonHtml == "null") ""
+                    else JSONTokener(jsonHtml).nextValue() as? String ?: ""
+                }.getOrDefault("")
+
+                val extracted = withContext(Dispatchers.Default) {
+                    ReaderArticleExtractor.extract(sourceUrl, rawHtml)
+                }
+                _readerArticle.value = extracted
+                _readerError.value = if (extracted == null) "Could not extract article text from this page" else null
+                _isReaderLoading.value = false
+            }
+        }
+    }
+
+    // Encrypted Local Password Vault (Android Keystore AES-256-GCM)
+    fun saveVaultCredential(site: String, username: String, password: String) {
+        viewModelScope.launch {
+            val result = passwordVault.saveCredential(site, username, password)
+            showSnackbar(
+                if (result.isSuccess) "Login saved encrypted locally"
+                else "Unable to save login",
+            )
+        }
+    }
+
+    fun deleteVaultCredential(id: String) {
+        viewModelScope.launch { passwordVault.deleteCredential(id) }
+    }
+
+    fun clearVault() {
+        viewModelScope.launch {
+            passwordVault.clearAll()
+            showSnackbar("Encrypted password vault cleared")
+        }
+    }
+
+    // Lightweight Page Translation (JS DOM Injection + MyMemory Free API)
+    fun translateActiveTab() {
+        val active = uiState.value.activeTab ?: return
+        if (active.isNewTabPage) {
+            showSnackbar("Open a web page to translate")
+            return
+        }
+        val webView = webViewRegistry.getIfExists(active.id) ?: return
+        translationManager.startForPage(
+            scope = viewModelScope,
+            tabId = active.id,
+            webView = webView,
+            pageUrl = active.url,
+            consentAlreadyGranted = uiState.value.settings.translationConsentGranted,
+        )
+    }
+
+    fun confirmAndTranslateActiveTab() {
+        val active = uiState.value.activeTab ?: return
+        val webView = webViewRegistry.getIfExists(active.id) ?: return
+        viewModelScope.launch { prefs.setTranslationConsentGranted(true) }
+        translationManager.confirmAndTranslate(viewModelScope, webView)
+    }
+
+    fun swapTranslationLanguages() {
+        val active = uiState.value.activeTab ?: return
+        val webView = webViewRegistry.getIfExists(active.id) ?: return
+        translationManager.swapLanguages(viewModelScope, webView)
+    }
+
+    fun restoreOriginalActiveTab() {
+        val active = uiState.value.activeTab
+        val webView = active?.let { webViewRegistry.getIfExists(it.id) }
+        translationManager.restoreOriginal(viewModelScope, webView, hideBar = true)
+    }
+
+    fun dismissTranslationBar() {
+        translationManager.dismissBar()
+    }
+
+    fun clearTranslationCache() {
+        translationManager.clearCache()
+        showSnackbar("Translation cache cleared")
+    }
+
+    fun resetTranslationConsent() {
+        viewModelScope.launch {
+            prefs.setTranslationConsentGranted(false)
+            translationManager.setExternalConsentGranted(false)
+            showSnackbar("Translation consent reset")
+        }
+    }
+
+    fun clearDownloadedTranslationPacks() {
+        viewModelScope.launch {
+            languagePackManager.clearAllDownloadedPacks()
+            showSnackbar("Downloaded language packs cleared")
+        }
+    }
+
+    fun translationCacheCount(): Int = translationManager.cache.size()
+
     // Smart Personalized News Feed
     fun setSmartNewsMode(enabled: Boolean) {
         viewModelScope.launch {
@@ -1190,6 +1383,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     // WebViewEventListener
     override fun onPageStarted(tabId: String, url: String) {
+        translationManager.onPageNavigatedOrClosed(tabId)
         mainHandler.post {
             _tabs.update { list ->
                 list.map { tab ->

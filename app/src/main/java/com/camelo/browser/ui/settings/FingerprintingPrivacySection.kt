@@ -49,6 +49,7 @@ import com.camelo.browser.R
 import com.camelo.browser.data.preferences.PrivacySettings
 import com.camelo.browser.privacy.fingerprint.FingerprintingAllowlist
 import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
+import com.camelo.browser.ui.theme.CameloTheme
 import com.camelo.browser.privacy.fingerprint.FingerprintingRuntimeState
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -160,6 +161,7 @@ fun FingerprintingPrivacySection(
                     Switch(
                         checked = mode.isEnabled,
                         onCheckedChange = onSetEnabled,
+                        colors = CameloTheme.switchColors(),
                         modifier = Modifier.testTag("fp_master_switch"),
                     )
                 }

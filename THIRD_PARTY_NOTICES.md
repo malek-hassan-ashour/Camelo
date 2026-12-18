@@ -274,4 +274,13 @@ license-segregated WebView document-start JavaScript assets under
 - **Adapted Modules:** `lib/modifiedDOMRectAPI.js` and `lib/modifiedTextMetricsAPI.js`.
 - **Scope:** Executed only when CAMELO Fingerprinting Protection is set to `STRICT` mode on non-allowlisted websites.
 
+---
+
+## Reader Mode & RSS News Feed Libraries
+
+- **`dankito/Readability4J` `1.0.8`** — https://github.com/dankito/Readability4J (`net.dankito.readability4j:readability4j:1.0.8`) — **Apache-2.0**. Extracts primary article content for CAMELO Reader Mode. Transitive `jsoup 1.11.2` excluded in favor of `jsoup 1.21.1`.
+- **`jhy/jsoup` `1.21.1`** — https://github.com/jhy/jsoup (`org.jsoup:jsoup:1.21.1`) — **MIT**. Sanitizes extracted Reader Mode HTML (preventing scripts, inline event handlers, and unsafe URL schemes) and cleans RSS feed HTML descriptions.
+- **`prof18/RSS-Parser` `6.0.10`** — https://github.com/prof18/RSS-Parser (`com.prof18.rssparser:rssparser:6.0.10`) — **Apache-2.0**. Parses live RSS/Atom feeds in CAMELO Discover Stories.
+
+
 

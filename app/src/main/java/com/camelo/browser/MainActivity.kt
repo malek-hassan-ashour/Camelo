@@ -1,9 +1,12 @@
 package com.camelo.browser
 
+import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,17 +37,23 @@ import com.camelo.browser.ui.browser.FireConfirmationSheet
 import com.camelo.browser.ui.library.BookmarksAndHistoryScreen
 import com.camelo.browser.ui.library.DownloadsScreen
 import com.camelo.browser.ui.navigation.AdBlockingSettingsRoute
+import com.camelo.browser.ui.navigation.AppearanceRoute
 import com.camelo.browser.ui.navigation.BookmarksRoute
 import com.camelo.browser.ui.navigation.BrowserRoute
 import com.camelo.browser.ui.navigation.DownloadsRoute
 import com.camelo.browser.ui.navigation.CameloPlayerSettingsRoute
 import com.camelo.browser.ui.navigation.FireproofSitesRoute
+import com.camelo.browser.ui.navigation.PasswordVaultRoute
 import com.camelo.browser.ui.navigation.PrivacyCenterRoute
+import com.camelo.browser.ui.navigation.ReaderModeRoute
 import com.camelo.browser.ui.navigation.SettingsRoute
 import com.camelo.browser.ui.navigation.TabSwitcherRoute
+import com.camelo.browser.ui.reader.ReaderModeScreen
 import com.camelo.browser.ui.settings.AdBlockingSettingsScreen
+import com.camelo.browser.ui.settings.AppearanceScreen
 import com.camelo.browser.ui.settings.CameloPlayerSettingsScreen
 import com.camelo.browser.ui.settings.FireproofSitesScreen
+import com.camelo.browser.ui.settings.PasswordVaultScreen
 import com.camelo.browser.ui.settings.PrivacyCenterScreen
 import com.camelo.browser.ui.settings.SettingsScreen
 import com.camelo.browser.ui.tabs.TabSwitcherScreen
@@ -54,6 +63,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private val viewModel: BrowserViewModel by viewModels()
+    private var isInPipMode by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -63,6 +73,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val readerArticle by viewModel.readerArticle.collectAsStateWithLifecycle()
+            val isReaderLoading by viewModel.isReaderLoading.collectAsStateWithLifecycle()
+            val readerError by viewModel.readerError.collectAsStateWithLifecycle()
+            val vaultCredentials by viewModel.vaultCredentials.collectAsStateWithLifecycle()
+            val vaultError by viewModel.vaultError.collectAsStateWithLifecycle()
+            val translationState by viewModel.translationState.collectAsStateWithLifecycle()
             val navController = rememberNavController()
             val baseContext = LocalContext.current
 
@@ -144,6 +160,18 @@ class MainActivity : ComponentActivity() {
                                 onOpenPrivacyCenter = { navigateSingleTop(PrivacyCenterRoute) },
                                 onOpenSettings = { navigateSingleTop(SettingsRoute) },
                                 onOpenCameloPlayerSettings = { navigateSingleTop(CameloPlayerSettingsRoute) },
+                                onOpenReaderMode = {
+                                    viewModel.openReaderModeForActiveTab()
+                                    navigateSingleTop(ReaderModeRoute)
+                                },
+                                onEnterPip = ::enterBrowserPictureInPicture,
+                                isInPictureInPictureMode = isInPipMode,
+                                translationState = translationState,
+                                onTranslatePage = viewModel::translateActiveTab,
+                                onConfirmTranslate = viewModel::confirmAndTranslateActiveTab,
+                                onSwapTranslationLanguages = viewModel::swapTranslationLanguages,
+                                onRestoreOriginalPage = viewModel::restoreOriginalActiveTab,
+                                onDismissTranslationBar = viewModel::dismissTranslationBar,
                             )
                         }
 
@@ -288,6 +316,20 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onNavigateDownloads = { navigateSingleTop(DownloadsRoute) },
                                 onOpenMenu = { showGlobalMenu = true },
+                                onOpenPasswordVault = { navigateSingleTop(PasswordVaultRoute) },
+                                onOpenAppearance = { navigateSingleTop(AppearanceRoute) },
+                                translationConsentGranted = uiState.settings.translationConsentGranted,
+                                onClearTranslationCache = viewModel::clearTranslationCache,
+                                onResetTranslationConsent = viewModel::resetTranslationConsent,
+                                onClearLanguagePacks = viewModel::clearDownloadedTranslationPacks,
+                            )
+                        }
+
+                        composable<AppearanceRoute> {
+                            AppearanceScreen(
+                                selectedThemeMode = uiState.settings.themeMode,
+                                onSelectThemeMode = viewModel::setThemeMode,
+                                onBack = { navController.popBackStack() },
                             )
                         }
 
@@ -316,6 +358,27 @@ class MainActivity : ComponentActivity() {
                                 sites = uiState.fireproofSites,
                                 onAddSite = viewModel::addFireproofSite,
                                 onRemoveSite = viewModel::removeFireproofSite,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<ReaderModeRoute> {
+                            ReaderModeScreen(
+                                article = readerArticle,
+                                isLoading = isReaderLoading,
+                                errorMessage = readerError,
+                                onBack = { navController.popBackStack() },
+                                onOpenOriginal = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<PasswordVaultRoute> {
+                            PasswordVaultScreen(
+                                credentials = vaultCredentials,
+                                vaultError = vaultError,
+                                onSaveCredential = viewModel::saveVaultCredential,
+                                onDeleteCredential = viewModel::deleteVaultCredential,
+                                onClearAll = viewModel::clearVault,
                                 onBack = { navController.popBackStack() },
                             )
                         }
@@ -379,6 +442,15 @@ class MainActivity : ComponentActivity() {
                             onYouTubeAdBlockingDisableSession = viewModel::disableYouTubeAdBlockingUntilRelaunch,
                             onYouTubeAdBlockingAlwaysOff = { viewModel.setYouTubeAdBlocking(false) },
                             onOpenFireDialog = { showGlobalFireSheet = true },
+                            onOpenReaderMode = {
+                                viewModel.openReaderModeForActiveTab()
+                                navigateSingleTop(ReaderModeRoute)
+                            },
+                            onEnterPip = ::enterBrowserPictureInPicture,
+                            onTranslatePage = {
+                                navigateHome()
+                                viewModel.translateActiveTab()
+                            },
                         )
                     }
 
@@ -402,9 +474,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && !isInPipMode) {
+            viewModel.closeAllIncognitoTabs()
+        }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            viewModel.closeAllIncognitoTabs()
+        }
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncomingIntent(intent)
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPipMode = isInPictureInPictureMode
+    }
+
+    private fun enterBrowserPictureInPicture() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        val params = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .build()
+        runCatching { enterPictureInPictureMode(params) }
     }
 
     private fun handleIncomingIntent(intent: Intent?) {

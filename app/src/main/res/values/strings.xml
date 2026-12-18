@@ -171,10 +171,10 @@
     <string name="segment_skip_title">Skip Sponsored Content</string>
 
     <string name="about_camelo_title">About CAMELO</string>
-    <string name="version_label">Version v1.0.0</string>
+    <string name="version_label">Version v1.1.0</string>
     <string name="developer_credit_label">Developer: Malek Hassan Ashour</string>
     <string name="upstream_attribution_title">Open-Source Attribution</string>
-    <string name="upstream_attribution_body">CAMELO v1.0.0 is built by Malek Hassan Ashour and derived from the DuckDuckGo Android open-source browser (Apache License 2.0). Original upstream copyright notices and third-party notices are preserved in LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md.</string>
+    <string name="upstream_attribution_body">CAMELO v1.1.0 is built by Malek Hassan Ashour and derived from the DuckDuckGo Android open-source browser (Apache License 2.0). Original upstream copyright notices and third-party notices are preserved in LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md.</string>
 
     <!-- Browser Menu & Fire Dialog -->
     <string name="menu_back">Back</string>
@@ -328,4 +328,100 @@
     <string name="fp_allowlist_remove_cd">Remove %1$s from fingerprinting allowlist</string>
     <string name="fp_reset_defaults">Reset Fingerprinting Defaults</string>
     <string name="fp_reset_desc">Resets only fingerprinting mode (Standard) and allowlist. Original CAMELO and Brave settings stay untouched.</string>
+
+    <!-- Reader Mode & Picture-in-Picture -->
+    <string name="menu_reader_mode">Reader Mode</string>
+    <string name="menu_enter_pip">Picture-in-Picture</string>
+    <string name="reader_mode_title">Reader Mode</string>
+    <string name="reader_mode_loading">Extracting clean article…</string>
+    <string name="reader_mode_unavailable">Could not extract a readable article from this page.</string>
+    <string name="reader_open_original">Open Original Page</string>
+    <string name="reader_read_time">%1$d min read</string>
+
+    <!-- Local Encrypted Password Vault & Autofill -->
+    <string name="vault_title">Passwords &amp; Autofill</string>
+    <string name="vault_settings_subtitle">Local AES-256-GCM vault &amp; Android Autofill status</string>
+    <string name="vault_copied">Password copied to clipboard</string>
+    <string name="vault_add_login">Add Login</string>
+    <string name="vault_encryption_title">Encrypted with Android Keystore</string>
+    <string name="vault_encryption_desc">Saved locally in app-private storage (no backup) using AES-256-GCM. Keys never leave the device.</string>
+    <string name="vault_autofill_title">Android Autofill Framework</string>
+    <string name="vault_autofill_unsupported">Android Autofill is not supported on this device.</string>
+    <string name="vault_autofill_enabled">A system Autofill service is enabled on this device.</string>
+    <string name="vault_autofill_available">Autofill is supported. Enable a system Autofill service in Android Settings.</string>
+    <string name="vault_webview_autofill_note">Note: Android WebView autofill compatibility depends on the system Autofill provider and page form markup; some websites may not trigger autofill automatically.</string>
+    <string name="vault_autofill_manage">Manage System Autofill</string>
+    <string name="vault_error_banner">Vault error: %1$s</string>
+    <string name="vault_empty">No saved logins yet. Tap + to add an encrypted entry.</string>
+    <string name="vault_toggle_visibility">Toggle password visibility</string>
+    <string name="vault_copy_password">Copy password</string>
+    <string name="vault_field_site">Website or domain</string>
+    <string name="vault_field_username">Username or email</string>
+    <string name="vault_field_password">Password</string>
+
+    <!-- Lightweight Page Translation -->
+    <string name="menu_translate_page">Translate Page</string>
+    <string name="translate_swap_languages">Swap source and target languages</string>
+    <string name="translate_detecting">Detecting page language…</string>
+    <string name="translate_external_notice">External translation via MyMemory Free API (HTTPS, 5,000 chars/day, no API key). Do not translate private or sensitive pages; translated text may enter MyMemory\'s public memory. Passwords, inputs, code, and URLs are skipped.</string>
+    <string name="translate_password_warning">Warning: this page contains a password field. Input fields are never sent.</string>
+    <string name="translate_action">Translate</string>
+    <string name="translate_downloading_pack">Preparing language pack…</string>
+    <string name="translate_in_progress">Translating page… %1$d%%</string>
+    <string name="translate_done_count">Translated (%1$d segments)</string>
+    <string name="translate_show_original">Original</string>
+    <string name="translate_generic_error">Unable to translate this page.</string>
+    <string name="translate_settings_title">Page Translation Cache</string>
+    <string name="translate_settings_subtitle">MyMemory Free API (EN ↔ AR) • Tap to clear in-memory cache</string>
+    <string name="translate_packs_title">Translation Language Packs</string>
+    <string name="translate_packs_subtitle">Online mode: 0 MB download • Argos offline reference: AR→EN 78.1 MB, EN→AR 84.4 MB (requires native runtime)</string>
+    <string name="translate_reset_consent_title">Reset External Translation Consent</string>
+    <string name="translate_reset_consent_subtitle">Ask before sending page text to MyMemory Free API again</string>
+
+    <!-- UI Redesign Labels -->
+    <string name="tab_manager_title">Tab Manager</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="choose_visual_theme">Choose a visual theme</string>
+    <string name="editorial_news_title">Editorial News</string>
+    <string name="quick_actions_title">Quick Actions</string>
+    <string name="menu_tile_bookmarks">Bookmarks</string>
+    <string name="menu_tile_history">History</string>
+    <string name="menu_tile_downloads">Downloads</string>
+    <string name="menu_tile_share">Share</string>
+    <string name="menu_tile_desktop">Desktop Site</string>
+    <string name="menu_tile_mobile">Mobile Site</string>
+    <string name="menu_tile_find">Find in Page</string>
+    <string name="menu_tile_reader">Reader Mode</string>
+    <string name="menu_tile_translate">Translate</string>
+    <string name="menu_tile_pip">PiP</string>
+    <string name="menu_tile_incognito">Incognito</string>
+    <string name="menu_tile_privacy">Privacy</string>
+    <string name="menu_tile_settings">Settings</string>
+    <string name="menu_tile_bookmark">Bookmark</string>
+    <string name="menu_tile_favorite">Shortcut</string>
+    <string name="menu_tile_fireproof">Fireproof</string>
+    <string name="menu_tile_shield">Shield</string>
+    <string name="menu_tile_clear">Clear Data</string>
+    <string name="nav_search">Search</string>
+
+    <!-- Dedicated Incognito Mode Page -->
+    <string name="incognito_page_title">You\'ve gone Incognito</string>
+    <string name="incognito_page_subtitle">Others who use this device won\'t see your activity, and all Incognito tabs close immediately when you leave CAMELO.</string>
+    <string name="incognito_search_hint">Search privately or type URL</string>
+    <string name="incognito_wont_save_title">CAMELO won\'t save</string>
+    <string name="incognito_wont_save_history">Your browsing history</string>
+    <string name="incognito_wont_save_forms">Site form data &amp; cache</string>
+    <string name="incognito_wont_save_downloads">Incognito download records</string>
+    <string name="incognito_visible_to_title">May still be visible to</string>
+    <string name="incognito_visible_websites">Websites you visit</string>
+    <string name="incognito_visible_org">Your employer or school</string>
+    <string name="incognito_visible_isp">Your internet service provider</string>
+    <string name="incognito_auto_close_badge">Auto-closes on exit</string>
+    <string name="incognito_third_party_badge">3rd-party cookies blocked</string>
+    <string name="incognito_webview_note">Note: Android WebView shares a global cookie store across tabs. Incognito tabs disable cookie acceptance while active and are wiped immediately when you exit the app.</string>
+    <string name="incognito_exit_button">Exit Incognito</string>
+    <string name="incognito_closed_snackbar">Incognito mode closed</string>
+    <string name="incognito_mode_label">Incognito</string>
 </resources>
+
+

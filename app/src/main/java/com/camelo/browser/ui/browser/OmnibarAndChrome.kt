@@ -107,13 +107,29 @@ fun BrowserOmnibar(
     }
     val showYouTubeBadge = !isNewTab && !isFocused && isYouTubeAdBlockingActive && UrlClassifier.isYouTubeHost(activeTab?.url)
 
+    val isIncognito = activeTab?.isIncognito == true
+    val barText = if (isIncognito) Color(0xFFF3F5F8) else MaterialTheme.colorScheme.onSurface
+    val barMuted = if (isIncognito) Color(0xFFAEB6C4) else MaterialTheme.colorScheme.onSurfaceVariant
+    val pillBg = if (isIncognito) Color(0xFF242830) else MaterialTheme.colorScheme.surface
+    val pillBorder = when {
+        isFocused && isIncognito -> Color(0xFF8AB4F8)
+        isFocused -> MaterialTheme.colorScheme.primary
+        isIncognito -> Color(0xFF353B46)
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.Transparent,
     ) {
         Column(
-            modifier = Modifier
-                .background(CameloTheme.gradients.headerBrush)
+            modifier = (
+                if (isIncognito) {
+                    Modifier.background(Color(0xFF1A1D22))
+                } else {
+                    Modifier.background(CameloTheme.gradients.headerBrush)
+                }
+                )
                 .then(
                     if (applyStatusBarInsets) {
                         Modifier.windowInsetsPadding(WindowInsets.statusBars)
@@ -129,39 +145,33 @@ fun BrowserOmnibar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // Compact Home/Brand icon
                 Image(
                     painter = painterResource(id = R.drawable.img_camelo_launcher),
                     contentDescription = stringResource(R.string.brand_wordmark),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(6.dp)),
-                )
-                Text(
-                    text = stringResource(R.string.brand_wordmark),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp)),
                 )
 
-                // Pill URL bar (PDF Page 2)
+                // Pill URL bar (Screen 02 / Dark Incognito)
                 Surface(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp),
                     shape = RoundedCornerShape(100.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = pillBg,
+                    shadowElevation = if (isFocused && !isIncognito) 2.dp else 0.dp,
                     border = BorderStroke(
-                        width = if (isFocused) 1.5.dp else 1.dp,
-                        color = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        width = if (isFocused) 1.6.dp else 1.dp,
+                        color = pillBorder,
                     ),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp),
+                            .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
@@ -169,14 +179,14 @@ fun BrowserOmnibar(
                             modifier = Modifier.testTag("privacy_shield_button"),
                         ) {
                             val icon = when {
-                                activeTab?.isIncognito == true -> Icons.Outlined.VisibilityOff
+                                isIncognito -> Icons.Outlined.VisibilityOff
                                 isSiteProtected -> Icons.Outlined.Lock
                                 else -> Icons.Rounded.GppMaybe
                             }
-                            val tint = if (isSiteProtected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.error
+                            val tint = when {
+                                isIncognito -> Color(0xFF8AB4F8)
+                                isSiteProtected -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.error
                             }
                             Icon(
                                 imageVector = icon,
@@ -192,9 +202,11 @@ fun BrowserOmnibar(
                         ) {
                             if (displayText.isEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.search_or_type_url),
+                                    text = stringResource(
+                                        if (isIncognito) R.string.incognito_search_hint else R.string.search_or_type_url,
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = barMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -204,11 +216,11 @@ fun BrowserOmnibar(
                                 onValueChange = onInputChanged,
                                 singleLine = true,
                                 textStyle = TextStyle(
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = barText,
                                     fontSize = 14.sp,
                                     fontFamily = MaterialTheme.typography.bodyMedium.fontFamily,
                                 ),
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                cursorBrush = SolidColor(if (isIncognito) Color(0xFF8AB4F8) else MaterialTheme.colorScheme.primary),
                                 keyboardOptions = KeyboardOptions(
                                     imeAction = ImeAction.Go,
                                     keyboardType = KeyboardType.Uri,
@@ -255,26 +267,26 @@ fun BrowserOmnibar(
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.clear_input),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = barMuted,
                                     modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onReloadOrStop,
+                                modifier = Modifier.testTag("omnibar_reload_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (activeTab?.isLoading == true) Icons.Rounded.Close else Icons.Outlined.Refresh,
+                                    contentDescription = stringResource(
+                                        if (activeTab?.isLoading == true) R.string.stop_loading else R.string.reload_page,
+                                    ),
+                                    tint = barMuted,
+                                    modifier = Modifier.size(19.dp),
                                 )
                             }
                         }
                     }
-                }
-
-                IconButton(
-                    onClick = onReloadOrStop,
-                    modifier = Modifier.testTag("omnibar_reload_button"),
-                ) {
-                    Icon(
-                        imageVector = if (activeTab?.isLoading == true) Icons.Rounded.Close else Icons.Outlined.Refresh,
-                        contentDescription = stringResource(
-                            if (activeTab?.isLoading == true) R.string.stop_loading else R.string.reload_page,
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(21.dp),
-                    )
                 }
 
                 IconButton(
@@ -284,7 +296,7 @@ fun BrowserOmnibar(
                     Icon(
                         imageVector = Icons.Outlined.MoreVert,
                         contentDescription = stringResource(R.string.browser_menu),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = barText,
                         modifier = Modifier.size(21.dp),
                     )
                 }
@@ -296,11 +308,13 @@ fun BrowserOmnibar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.5.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                    color = if (isIncognito) IncognitoColors.Accent else MaterialTheme.colorScheme.primary,
+                    trackColor = if (isIncognito) IncognitoColors.CardSurface else MaterialTheme.colorScheme.surfaceContainer,
                 )
             } else {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(
+                    color = if (isIncognito) IncognitoColors.Border else MaterialTheme.colorScheme.outlineVariant,
+                )
             }
         }
     }

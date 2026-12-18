@@ -96,6 +96,7 @@ data class PrivacySettings(
     val braveLastFilterError: String = "",
     val fingerprintingProtectionMode: FingerprintingProtectionMode = FingerprintingProtectionMode.STANDARD,
     val fingerprintingAllowlist: Set<String> = emptySet(),
+    val translationConsentGranted: Boolean = false,
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -159,6 +160,7 @@ class PrivacyPreferencesRepository(private val context: Context) {
                 ?.mapNotNull { FingerprintingAllowlist.normalizeHost(it) }
                 ?.toSet()
                 ?: emptySet(),
+            translationConsentGranted = prefs[KEY_TRANSLATION_CONSENT] ?: false,
         )
     }
 
@@ -349,6 +351,12 @@ class PrivacyPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setTranslationConsentGranted(granted: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_TRANSLATION_CONSENT] = granted
+        }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -383,5 +391,6 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_BRAVE_LAST_ERROR = stringPreferencesKey("brave_last_filter_error")
         private val KEY_FP_MODE = stringPreferencesKey("fp_protection_mode")
         private val KEY_FP_ALLOWLIST = stringSetPreferencesKey("fp_allowlist_hosts")
+        private val KEY_TRANSLATION_CONSENT = booleanPreferencesKey("translation_external_consent")
     }
 }

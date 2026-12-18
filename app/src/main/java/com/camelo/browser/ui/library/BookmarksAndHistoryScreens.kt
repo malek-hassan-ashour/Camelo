@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -117,7 +118,10 @@ fun BookmarksAndHistoryScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CameloTheme.gradients.canvasBrush),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             CameloBrandTopBar(
@@ -155,7 +159,6 @@ fun BookmarksAndHistoryScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(CameloTheme.gradients.canvasBrush)
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp),
         ) {

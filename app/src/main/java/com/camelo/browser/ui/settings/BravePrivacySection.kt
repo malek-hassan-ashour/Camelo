@@ -49,6 +49,7 @@ import com.camelo.browser.privacy.brave.BraveAllowlistValidator
 import com.camelo.browser.privacy.brave.BraveEngineStatus
 import com.camelo.browser.privacy.brave.BraveFilterListSpec
 import com.camelo.browser.privacy.brave.BraveRuntimeState
+import com.camelo.browser.ui.theme.CameloTheme
 import java.text.DateFormat
 import java.util.Date
 
@@ -170,6 +171,7 @@ fun BravePrivacySection(
                     Switch(
                         checked = settings.braveAdBlockingEnabled,
                         onCheckedChange = onSetBraveEnabled,
+                        colors = CameloTheme.switchColors(),
                         modifier = Modifier.testTag("brave_master_switch"),
                     )
                 }
@@ -517,6 +519,7 @@ private fun FilterListRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            colors = CameloTheme.switchColors(),
             modifier = Modifier
                 .padding(start = 8.dp)
                 .testTag(testTag),

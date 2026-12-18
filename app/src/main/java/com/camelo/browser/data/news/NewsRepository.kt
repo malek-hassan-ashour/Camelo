@@ -4,6 +4,7 @@ import com.camelo.browser.data.local.BookmarkEntity
 import com.camelo.browser.data.local.HistoryEntity
 import com.camelo.browser.data.preferences.AppLanguage
 import com.camelo.browser.privacy.UrlClassifier
+import com.prof18.rssparser.RssParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.jsoup.Jsoup
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Duration
@@ -54,7 +56,9 @@ data class NewsFeedState(
     val lastUpdatedAt: Long = 0L,
 )
 
-class NewsRepository {
+class NewsRepository(
+    private val rssParser: RssParser = RssParser(),
+) {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -168,11 +172,12 @@ class NewsRepository {
         }
 
         val fetched = coroutineScope {
+            val rssDeferred = async { runCatching { fetchOpenRssFeeds(analysis.preferArabicFeed) }.getOrDefault(emptyList()) }
             val wikiDeferred = async { runCatching { fetchWikimediaFeatured(analysis.preferArabicFeed) }.getOrDefault(emptyList()) }
             val spaceDeferred = async { runCatching { fetchSpaceflightNews() }.getOrDefault(emptyList()) }
             val devDeferred = async { runCatching { fetchDevToArticles(devTag) }.getOrDefault(emptyList()) }
 
-            wikiDeferred.await() + spaceDeferred.await() + devDeferred.await()
+            rssDeferred.await() + wikiDeferred.await() + spaceDeferred.await() + devDeferred.await()
         }
 
         if (fetched.isEmpty()) {
@@ -213,6 +218,54 @@ class NewsRepository {
         }
 
         Result.success(ranked.take(15) to analysis)
+    }
+
+    private suspend fun fetchOpenRssFeeds(preferArabic: Boolean): List<NewsArticle> {
+        val feeds = if (preferArabic) {
+            listOf(
+                Triple("https://feeds.bbci.co.uk/arabic/rss.xml", "BBC Arabic", NewsCategory.WORLD),
+                Triple("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", NewsCategory.TECH),
+            )
+        } else {
+            listOf(
+                Triple("https://feeds.arstechnica.com/arstechnica/index", "Ars Technica", NewsCategory.TECH),
+                Triple("https://www.nasa.gov/rss/dyn/breaking_news.rss", "NASA News", NewsCategory.SCIENCE),
+            )
+        }
+
+        val results = mutableListOf<NewsArticle>()
+        for ((feedUrl, sourceLabel, category) in feeds) {
+            val channel = runCatching { rssParser.getRssChannel(feedUrl) }.getOrNull() ?: continue
+            channel.items.take(5).forEachIndexed { idx, item ->
+                val title = cleanHtmlText(item.title).takeIf { it.isNotBlank() } ?: return@forEachIndexed
+                val link = item.link?.trim()?.takeIf {
+                    it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+                } ?: return@forEachIndexed
+                val summary = cleanHtmlText(item.description ?: item.content)
+                    .ifBlank { channel.title?.trim().orEmpty() }
+                val image = item.image?.trim()?.takeIf {
+                    it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)
+                }
+                results.add(
+                    NewsArticle(
+                        id = "rss_${sourceLabel.lowercase().replace(' ', '_')}_${idx}_${link.hashCode()}",
+                        title = title,
+                        summary = summary.take(260),
+                        url = link,
+                        imageUrl = image,
+                        sourceName = sourceLabel,
+                        category = category,
+                        publishedLabel = item.pubDate?.trim()?.take(16)?.ifBlank { "RSS" } ?: "RSS",
+                    ),
+                )
+            }
+        }
+        return results
+    }
+
+    internal fun cleanHtmlText(rawHtml: String?): String {
+        if (rawHtml.isNullOrBlank()) return ""
+        return Jsoup.parse(rawHtml).text().replace(WHITESPACE_REGEX, " ").trim()
     }
 
     private fun fetchDevToArticles(tag: String?): List<NewsArticle> {

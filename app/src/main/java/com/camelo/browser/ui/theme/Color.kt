@@ -2,58 +2,67 @@ package com.camelo.browser.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Theme — CAMELO Design System (PDF pages 11–12)
+// Light Theme — Luminous Translucent Sky-Blue & Refined Blue Accent (CAMELO v1.1)
 val CanvasWhite = Color(0xFFFFFFFF)
-val Canvas = Color(0xFFF9F9FB)
-val RaisedSurface = Color(0xFFF3F3F5)
-val MutedSurface = Color(0xFFEEEEF0)
-val DeepSurface = Color(0xFFE8E8EA)
-val Hairline = Color(0xFFE2E2E4)
-val IconStroke = Color(0xFFC4C7C7)
+val Canvas = Color(0xFFD2E4FF)
+val RaisedSurface = Color(0xFFEAF2FF)
+val MutedSurface = Color(0xFFC5DCFD)
+val DeepSurface = Color(0xFFB3CEF8)
+val Hairline = Color(0xFFAECAF2)
+val IconStroke = Color(0xFF7B90AC)
 
-val InkBlack = Color(0xFF000000)
-val HeadingInk = Color(0xFF1A1C1D)
-val BodyInk = Color(0xFF2F3132)
+val InkBlack = Color(0xFF0F172A)
+val HeadingInk = Color(0xFF0F172A)
+val BodyInk = Color(0xFF3E5068)
 
-val PaleBlueTint = Color(0xFFD7E3FF)
-val PaleBlueInk = Color(0xFF0F2654)
+val RefinedBlueLight = Color(0xFF1A6AF0)
+val RefinedBlueLightContainer = Color(0xFFD5E6FF)
+val RefinedBlueLightInk = Color(0xFF0D3B8C)
+
+val PaleBlueTint = RefinedBlueLightContainer
+val PaleBlueInk = RefinedBlueLightInk
 val AlertTint = Color(0xFFFBECED)
-val AlertRedLight = Color(0xFFB3261E)
-val AlertOnContainerLight = Color(0xFF5F1418)
+val AlertRedLight = Color(0xFFDC2626)
+val AlertOnContainerLight = Color(0xFF7F1D1D)
 
-// Light Theme Gradients — Soft Sky / Pale Blue Daytime Gradient
-val DayGradientTop = Color(0xFFDCE8FF)
-val DayGradientMid = Color(0xFFEDF3FF)
-val DayGradientBottom = Color(0xFFF9F9FB)
-val DayHeaderStart = Color(0xFFE3ECFF)
-val DayHeaderEnd = Color(0xFFF6F9FF)
-val DayHeroStart = Color(0xFFD7E3FF)
-val DayHeroMid = Color(0xFFE8F0FF)
-val DayHeroEnd = Color(0xFFF5F8FF)
+// Light Theme Gradients — Rich Translucent Sky-Blue Glass Canvas
+val DayGradientTop = Color(0xFFB4D2FF)
+val DayGradientMid = Color(0xFFCFE3FF)
+val DayGradientBottom = Color(0xFFBBD8FF)
+val DayHeaderStart = Color(0xFFBBD6FF)
+val DayHeaderEnd = Color(0xFFD3E6FF)
+val DayHeroStart = Color(0xFFB8D4FF)
+val DayHeroMid = Color(0xFFD3E6FF)
+val DayHeroEnd = Color(0xFFF3F8FF)
 
-// Dark Theme — Black / Near-Black Surfaces + Subtle Dark-Blue Tint (Spec 14.C)
-val DarkCanvas = Color(0xFF090A0D)
-val DarkCanvasBlack = Color(0xFF000000)
-val DarkRaisedSurface = Color(0xFF12141A)
-val DarkMutedSurface = Color(0xFF1A1D25)
-val DarkDeepSurface = Color(0xFF222631)
-val DarkHairline = Color(0xFF282C38)
-val DarkIconStroke = Color(0xFF5A606E)
+// Dark Theme — Deep Obsidian & Graphite Surfaces + Restrained Blue Accent
+val DarkCanvas = Color(0xFF0E1116)
+val DarkCanvasBlack = Color(0xFF181C24)
+val DarkRaisedSurface = Color(0xFF181C24)
+val DarkMutedSurface = Color(0xFF222732)
+val DarkDeepSurface = Color(0xFF2B313F)
+val DarkHairline = Color(0xFF262B36)
+val DarkIconStroke = Color(0xFF64748B)
 
-val DarkHeadingInk = Color(0xFFF5F6F8)
-val DarkBodyInk = Color(0xFFB4B8C4)
-val DarkPaleBlueTint = Color(0xFF162238)
-val DarkPaleBlueInk = Color(0xFFD7E3FF)
+val DarkHeadingInk = Color(0xFFF8FAFC)
+val DarkBodyInk = Color(0xFF94A3B8)
+
+val RefinedBlueDark = Color(0xFF4B8DF8)
+val RefinedBlueDarkContainer = Color(0xFF172744)
+val RefinedBlueDarkInk = Color(0xFF93C5FD)
+
+val DarkPaleBlueTint = RefinedBlueDarkContainer
+val DarkPaleBlueInk = RefinedBlueDarkInk
 val DarkAlertTint = Color(0xFF3A181C)
-val AlertRedDark = Color(0xFFF28B82)
-val AlertOnContainerDark = Color(0xFFFCE4E6)
+val AlertRedDark = Color(0xFFF87171)
+val AlertOnContainerDark = Color(0xFFFECACA)
 
-// Dark Theme Gradients — Deep Midnight Navy Nighttime Gradient
-val NightGradientTop = Color(0xFF101C36)
-val NightGradientMid = Color(0xFF0B1120)
-val NightGradientBottom = Color(0xFF090A0D)
-val NightHeaderStart = Color(0xFF14213D)
-val NightHeaderEnd = Color(0xFF0C101B)
-val NightHeroStart = Color(0xFF1A2B4F)
-val NightHeroMid = Color(0xFF141F38)
-val NightHeroEnd = Color(0xFF101524)
+// Dark Theme Gradients — Subtle Obsidian-to-Graphite Gradient
+val NightGradientTop = Color(0xFF111622)
+val NightGradientMid = Color(0xFF0E1116)
+val NightGradientBottom = Color(0xFF0B0D12)
+val NightHeaderStart = Color(0xFF151B27)
+val NightHeaderEnd = Color(0xFF0E1116)
+val NightHeroStart = Color(0xFF18243A)
+val NightHeroMid = Color(0xFF151C29)
+val NightHeroEnd = Color(0xFF12161E)

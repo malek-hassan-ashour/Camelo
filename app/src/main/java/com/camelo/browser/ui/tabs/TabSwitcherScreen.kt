@@ -40,7 +40,9 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.camelo.browser.R
 import com.camelo.browser.ui.browser.BrowserTab
+import com.camelo.browser.ui.browser.IncognitoColors
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.navigation.PrimaryTab
@@ -99,7 +102,10 @@ fun TabSwitcherScreen(
     val displayedTabs = if (showIncognito) incognitoTabs else normalTabs
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CameloTheme.gradients.canvasBrush),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             CameloBrandTopBar(
@@ -120,6 +126,7 @@ fun TabSwitcherScreen(
                 onOpenMenu = onOpenMenu,
             )
         },
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -127,13 +134,17 @@ fun TabSwitcherScreen(
                     onNavigateHome()
                 },
                 shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("new_tab_fab"),
+                containerColor = CameloTheme.gradients.glassCardColor,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+                modifier = Modifier
+                    .size(58.dp)
+                    .testTag("new_tab_fab"),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Add,
                     contentDescription = stringResource(if (showIncognito) R.string.new_incognito_tab else R.string.new_tab),
+                    modifier = Modifier.size(26.dp),
                 )
             }
         },
@@ -141,21 +152,36 @@ fun TabSwitcherScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(CameloTheme.gradients.canvasBrush)
                 .padding(innerPadding),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.open_tabs_count, tabs.size),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.tab_manager_title),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = tabs.size.toString(),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                }
                 TextButton(
                     onClick = {
                         onCloseAllTabs()
@@ -334,10 +360,11 @@ private fun TabGridCard(
         onClick = onSelect,
         modifier = modifier
             .fillMaxWidth()
-            .height(222.dp)
+            .height(228.dp)
             .testTag("tab_card_${tab.id}"),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 3.dp else 1.dp),
         border = BorderStroke(borderWidth, borderColor),
     ) {
         Column(
@@ -499,7 +526,9 @@ private fun TabGridCard(
             // Tab Footer Title (PDF Page 3)
             Text(
                 text = if (tab.isNewTabPage) {
-                    stringResource(R.string.new_tab_page)
+                    stringResource(
+                        if (tab.isIncognito) R.string.incognito_mode_label else R.string.new_tab_page,
+                    )
                 } else {
                     tab.title.ifBlank { tab.displayHost }
                 },
@@ -514,52 +543,100 @@ private fun TabGridCard(
 
 @Composable
 private fun NewTabMiniPreview(isIncognito: Boolean) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CameloTheme.gradients.heroCardBrush)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(28.dp),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_camelo_launcher),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(100.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    if (isIncognito) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .height(14.dp),
-        ) {}
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .fillMaxSize()
+                .background(IncognitoColors.CanvasBrush)
+                .padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            repeat(4) {
-                Box(
+            Surface(
+                shape = CircleShape,
+                color = IncognitoColors.ElevatedSurface,
+                border = BorderStroke(1.dp, IncognitoColors.Border),
+                modifier = Modifier.size(30.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.VisibilityOff,
+                        contentDescription = null,
+                        tint = IncognitoColors.Accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(100.dp),
+                color = IncognitoColors.CardSurface,
+                border = BorderStroke(1.dp, IncognitoColors.Border),
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(14.dp),
+            ) {}
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = IncognitoColors.AccentContainer,
                     modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isIncognito) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                        ),
+                        .height(6.dp)
+                        .fillMaxWidth(0.32f),
+                ) {}
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = IncognitoColors.ElevatedSurface,
+                    modifier = Modifier
+                        .height(6.dp)
+                        .fillMaxWidth(0.45f),
+                ) {}
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CameloTheme.gradients.heroCardBrush)
+                .padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.size(28.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_camelo_launcher),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
+            }
+            Surface(
+                shape = RoundedCornerShape(100.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(14.dp),
+            ) {}
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(4) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface),
+                    )
+                }
             }
         }
     }

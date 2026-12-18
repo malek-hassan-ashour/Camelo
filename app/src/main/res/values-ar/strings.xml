@@ -171,10 +171,10 @@
     <string name="segment_skip_title">تخطي المقاطع الدعائية</string>
 
     <string name="about_camelo_title">حول CAMELO</string>
-    <string name="version_label">الإصدار v1.0.0</string>
+    <string name="version_label">الإصدار v1.1.0</string>
     <string name="developer_credit_label">المطور: Malek Hassan Ashour</string>
     <string name="upstream_attribution_title">إسناد المصادر المفتوحة</string>
-    <string name="upstream_attribution_body">تم تطوير CAMELO v1.0.0 بواسطة Malek Hassan Ashour استناداً إلى متصفح DuckDuckGo Android مفتوح المصدر (ترخيص Apache 2.0). تم الحفاظ على إشعارات حقوق النشر والتراخيص الأصلية في الملفات LICENSE و NOTICE و THIRD_PARTY_NOTICES.md.</string>
+    <string name="upstream_attribution_body">تم تطوير CAMELO v1.1.0 بواسطة Malek Hassan Ashour استناداً إلى متصفح DuckDuckGo Android مفتوح المصدر (ترخيص Apache 2.0). تم الحفاظ على إشعارات حقوق النشر والتراخيص الأصلية في الملفات LICENSE و NOTICE و THIRD_PARTY_NOTICES.md.</string>
 
     <!-- Browser Menu & Fire Dialog -->
     <string name="menu_back">رجوع</string>
@@ -328,4 +328,100 @@
     <string name="fp_allowlist_remove_cd">إزالة %1$s من استثناءات البصمة</string>
     <string name="fp_reset_defaults">استعادة افتراضيات البصمة</string>
     <string name="fp_reset_desc">تعيد تعيين وضع البصمة (قياسي) وقائمة استثناءاتها فقط دون المساس بإعدادات CAMELO أو Brave.</string>
+
+    <!-- Reader Mode & Picture-in-Picture -->
+    <string name="menu_reader_mode">وضع القراءة</string>
+    <string name="menu_enter_pip">صورة داخل صورة</string>
+    <string name="reader_mode_title">وضع القراءة</string>
+    <string name="reader_mode_loading">جارٍ استخراج المقال وتنظيفه…</string>
+    <string name="reader_mode_unavailable">تعذّر استخراج نص مقروء من هذه الصفحة.</string>
+    <string name="reader_open_original">فتح الصفحة الأصلية</string>
+    <string name="reader_read_time">%1$d د قراءة</string>
+
+    <!-- Local Encrypted Password Vault & Autofill -->
+    <string name="vault_title">كلمات المرور والملء التلقائي</string>
+    <string name="vault_settings_subtitle">خزنة محلية مشفرة AES-256-GCM وحالة الملء التلقائي</string>
+    <string name="vault_copied">تم نسخ كلمة المرور إلى الحافظة</string>
+    <string name="vault_add_login">إضافة تسجيل دخول</string>
+    <string name="vault_encryption_title">مشفرة عبر Android Keystore</string>
+    <string name="vault_encryption_desc">تُحفظ البيانات محلياً في مساحة التطبيق الخاصة (دون نسخ احتياطي) باستخدام AES-256-GCM، ولا تغادر المفاتيح الجهاز.</string>
+    <string name="vault_autofill_title">إطار Android Autofill</string>
+    <string name="vault_autofill_unsupported">ميزة الملء التلقائي غير مدعومة على هذا الجهاز.</string>
+    <string name="vault_autofill_enabled">توجد خدمة ملء تلقائي مفعّلة في إعدادات النظام.</string>
+    <string name="vault_autofill_available">الملء التلقائي مدعوم. يمكنك تفعيل خدمة ملء تلقائي من إعدادات Android.</string>
+    <string name="vault_webview_autofill_note">ملاحظة: يعتمد عمل الملء التلقائي داخل Android WebView على مزود النظام وبنية نموذج الموقع؛ قد لا تستجيب بعض المواقع تلقائياً.</string>
+    <string name="vault_autofill_manage">إدارة الملء التلقائي في النظام</string>
+    <string name="vault_error_banner">خطأ في الخزنة: %1$s</string>
+    <string name="vault_empty">لا توجد بيانات دخول محفوظة بعد. اضغط + لإضافة مدخل مشفر.</string>
+    <string name="vault_toggle_visibility">إظهار أو إخفاء كلمة المرور</string>
+    <string name="vault_copy_password">نسخ كلمة المرور</string>
+    <string name="vault_field_site">الموقع أو النطاق</string>
+    <string name="vault_field_username">اسم المستخدم أو البريد</string>
+    <string name="vault_field_password">كلمة المرور</string>
+
+    <!-- Lightweight Page Translation -->
+    <string name="menu_translate_page">ترجمة الصفحة</string>
+    <string name="translate_swap_languages">تبديل اللغة الأصلية والمستهدفة</string>
+    <string name="translate_detecting">جارٍ اكتشاف لغة الصفحة…</string>
+    <string name="translate_external_notice">تستخدم الترجمة خدمة MyMemory المجانية عبر HTTPS (حد 5,000 حرف/يوم دون مفتاح API). لا تترجم الصفحات الخاصة أو الحساسة لأن النصوص قد تدخل الذاكرة العامة للخدمة. يتم استبعاد كلمات المرور وحقول الإدخال والأكواد والروابط.</string>
+    <string name="translate_password_warning">تنبيه: تحتوي هذه الصفحة على حقل كلمة مرور. لا تُرسل حقول الإدخال أبداً.</string>
+    <string name="translate_action">ترجمة</string>
+    <string name="translate_downloading_pack">جارٍ تجهيز حزمة اللغة…</string>
+    <string name="translate_in_progress">جارٍ ترجمة الصفحة… %1$d%%</string>
+    <string name="translate_done_count">تمت الترجمة (%1$d جزء)</string>
+    <string name="translate_show_original">النص الأصلي</string>
+    <string name="translate_generic_error">تعذّرت ترجمة هذه الصفحة.</string>
+    <string name="translate_settings_title">ذاكرة ترجمة الصفحات</string>
+    <string name="translate_settings_subtitle">خدمة MyMemory المجانية (عربي ↔ إنجليزي) • اضغط لمسح الذاكرة المؤقتة</string>
+    <string name="translate_packs_title">حزم لغات الترجمة</string>
+    <string name="translate_packs_subtitle">الوضع المتصل: 0 MB تنزيل • مرجع Argos غير المتصل: AR→EN بحجم 78.1 MB وEN→AR بحجم 84.4 MB (يتطلب بيئة تشغيل أصلية)</string>
+    <string name="translate_reset_consent_title">إعادة تعيين موافقة الترجمة الخارجية</string>
+    <string name="translate_reset_consent_subtitle">اطلب الموافقة مجدداً قبل إرسال نصوص الصفحات إلى MyMemory</string>
+
+    <!-- UI Redesign Labels -->
+    <string name="tab_manager_title">إدارة التبويبات</string>
+    <string name="appearance_title">المظهر</string>
+    <string name="choose_visual_theme">اختر السمة المرئية</string>
+    <string name="editorial_news_title">أخبار مختارة</string>
+    <string name="quick_actions_title">إجراءات سريعة</string>
+    <string name="menu_tile_bookmarks">الإشارات</string>
+    <string name="menu_tile_history">السجل</string>
+    <string name="menu_tile_downloads">التنزيلات</string>
+    <string name="menu_tile_share">مشاركة</string>
+    <string name="menu_tile_desktop">سطح المكتب</string>
+    <string name="menu_tile_mobile">الجوال</string>
+    <string name="menu_tile_find">بحث بالصفحة</string>
+    <string name="menu_tile_reader">وضع القراءة</string>
+    <string name="menu_tile_translate">ترجمة</string>
+    <string name="menu_tile_pip">صورة بصورة</string>
+    <string name="menu_tile_incognito">تصفح خفي</string>
+    <string name="menu_tile_privacy">الخصوصية</string>
+    <string name="menu_tile_settings">الإعدادات</string>
+    <string name="menu_tile_bookmark">إشارة</string>
+    <string name="menu_tile_favorite">اختصار</string>
+    <string name="menu_tile_fireproof">تحصين</string>
+    <string name="menu_tile_shield">الحماية</string>
+    <string name="menu_tile_clear">مسح البيانات</string>
+    <string name="nav_search">بحث</string>
+
+    <!-- Dedicated Incognito Mode Page -->
+    <string name="incognito_page_title">أنت في وضع التصفح المتخفي</string>
+    <string name="incognito_page_subtitle">لن يرى الآخرون الذين يستخدمون هذا الجهاز نشاطك، وتُغلق جميع تبويبات التصفح المتخفي فوراً عند خروجك من CAMELO.</string>
+    <string name="incognito_search_hint">ابحث بخصوصية أو اكتب عنواناً</string>
+    <string name="incognito_wont_save_title">لن يحفظ CAMELO</string>
+    <string name="incognito_wont_save_history">سجل التصفح الخاص بك</string>
+    <string name="incognito_wont_save_forms">بيانات النماذج والذاكرة المؤقتة</string>
+    <string name="incognito_wont_save_downloads">سجلات تنزيلات التصفح المتخفي</string>
+    <string name="incognito_visible_to_title">قد يبقى نشاطك مرئياً لـ</string>
+    <string name="incognito_visible_websites">المواقع التي تزورها</string>
+    <string name="incognito_visible_org">جهة العمل أو المدرسة</string>
+    <string name="incognito_visible_isp">مزود خدمة الإنترنت</string>
+    <string name="incognito_auto_close_badge">يُغلق تلقائياً عند الخروج</string>
+    <string name="incognito_third_party_badge">حظر ملفات الطرف الثالث</string>
+    <string name="incognito_webview_note">ملاحظة: يشارك Android WebView مخزن ملفات ارتباط مشتركاً بين التبويبات. يعطّل الوضع المتخفي قبول ملفات الارتباط أثناء نشاطه وتُغلق التبويبات فوراً عند مغادرة التطبيق.</string>
+    <string name="incognito_exit_button">إنهاء التصفح المتخفي</string>
+    <string name="incognito_closed_snackbar">تم إغلاق وضع التصفح المتخفي</string>
+    <string name="incognito_mode_label">متخفي</string>
 </resources>
+
+

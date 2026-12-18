@@ -134,7 +134,16 @@ class WebViewRegistry(
             }
         }
         if (wasIncognito && incognitoTabIds.isEmpty()) {
-            runCatching { CookieManager.getInstance().flush() }
+            runCatching {
+                CookieManager.getInstance().setAcceptCookie(true)
+                CookieManager.getInstance().flush()
+            }
+        }
+    }
+
+    fun syncCookiePolicyForActiveTab(isIncognito: Boolean) {
+        runCatching {
+            CookieManager.getInstance().setAcceptCookie(!isIncognito)
         }
     }
 

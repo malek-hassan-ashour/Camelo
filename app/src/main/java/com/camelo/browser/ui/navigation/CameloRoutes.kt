@@ -35,3 +35,12 @@ object CameloPlayerSettingsRoute
 
 @Serializable
 object FireproofSitesRoute
+
+@Serializable
+object ReaderModeRoute
+
+@Serializable
+object PasswordVaultRoute
+
+@Serializable
+object AppearanceRoute

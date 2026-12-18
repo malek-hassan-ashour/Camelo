@@ -4,6 +4,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,11 @@ data class CameloGradients(
     val canvasBrush: Brush,
     val headerBrush: Brush,
     val heroCardBrush: Brush,
+    val glassDockBrush: Brush,
+    val glassDockBorderBrush: Brush,
+    val glassCardColor: Color,
+    val ambientGlowColor: Color,
+    val isDark: Boolean,
 )
 
 private val LightGradients = CameloGradients(
@@ -34,11 +42,26 @@ private val LightGradients = CameloGradients(
         colors = listOf(DayGradientTop, DayGradientMid, DayGradientBottom),
     ),
     headerBrush = Brush.horizontalGradient(
-        colors = listOf(DayHeaderStart, DayHeaderEnd),
+        colors = listOf(DayHeaderStart.copy(alpha = 0.90f), DayHeaderEnd.copy(alpha = 0.86f)),
     ),
     heroCardBrush = Brush.linearGradient(
-        colors = listOf(DayHeroStart, DayHeroMid, DayHeroEnd),
+        colors = listOf(DayHeroStart.copy(alpha = 0.90f), DayHeroMid.copy(alpha = 0.92f), DayHeroEnd.copy(alpha = 0.94f)),
     ),
+    glassDockBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xDCFFFFFF),
+            Color(0xBCE3F0FF),
+        ),
+    ),
+    glassDockBorderBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xF5FFFFFF),
+            Color(0x661A6AF0),
+        ),
+    ),
+    glassCardColor = Color(0xEBFFFFFF),
+    ambientGlowColor = Color(0x55428BFF),
+    isDark = false,
 )
 
 private val DarkGradients = CameloGradients(
@@ -51,6 +74,21 @@ private val DarkGradients = CameloGradients(
     heroCardBrush = Brush.linearGradient(
         colors = listOf(NightHeroStart, NightHeroMid, NightHeroEnd),
     ),
+    glassDockBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xDE1F2838),
+            Color(0xC9121722),
+        ),
+    ),
+    glassDockBorderBrush = Brush.verticalGradient(
+        colors = listOf(
+            Color(0x3DFFFFFF),
+            Color(0x384B8DF8),
+        ),
+    ),
+    glassCardColor = Color(0xE8181C24),
+    ambientGlowColor = Color(0x284B8DF8),
+    isDark = true,
 )
 
 val LocalCameloGradients = staticCompositionLocalOf { LightGradients }
@@ -60,21 +98,31 @@ object CameloTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalCameloGradients.current
+
+    @Composable
+    fun switchColors(): SwitchColors = SwitchDefaults.colors(
+        checkedThumbColor = Color.White,
+        checkedTrackColor = MaterialTheme.colorScheme.primary,
+        checkedBorderColor = MaterialTheme.colorScheme.primary,
+        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 private val LightColors = lightColorScheme(
-    primary = InkBlack,
+    primary = RefinedBlueLight,
     onPrimary = CanvasWhite,
-    primaryContainer = PaleBlueTint,
-    onPrimaryContainer = PaleBlueInk,
+    primaryContainer = RefinedBlueLightContainer,
+    onPrimaryContainer = RefinedBlueLightInk,
     secondary = HeadingInk,
     onSecondary = CanvasWhite,
     secondaryContainer = MutedSurface,
     onSecondaryContainer = HeadingInk,
-    tertiary = PaleBlueInk,
+    tertiary = RefinedBlueLightInk,
     onTertiary = CanvasWhite,
-    tertiaryContainer = PaleBlueTint,
-    onTertiaryContainer = PaleBlueInk,
+    tertiaryContainer = RefinedBlueLightContainer,
+    onTertiaryContainer = RefinedBlueLightInk,
     background = Canvas,
     onBackground = HeadingInk,
     surface = CanvasWhite,
@@ -95,25 +143,25 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = DarkHeadingInk,
-    onPrimary = DarkCanvasBlack,
-    primaryContainer = DarkPaleBlueTint,
-    onPrimaryContainer = DarkPaleBlueInk,
+    primary = RefinedBlueDark,
+    onPrimary = Color(0xFF06152D),
+    primaryContainer = RefinedBlueDarkContainer,
+    onPrimaryContainer = RefinedBlueDarkInk,
     secondary = DarkHeadingInk,
-    onSecondary = DarkCanvasBlack,
+    onSecondary = DarkCanvas,
     secondaryContainer = DarkMutedSurface,
     onSecondaryContainer = DarkHeadingInk,
-    tertiary = DarkPaleBlueInk,
-    onTertiary = DarkPaleBlueTint,
-    tertiaryContainer = DarkPaleBlueTint,
-    onTertiaryContainer = DarkPaleBlueInk,
+    tertiary = RefinedBlueDarkInk,
+    onTertiary = RefinedBlueDarkContainer,
+    tertiaryContainer = RefinedBlueDarkContainer,
+    onTertiaryContainer = RefinedBlueDarkInk,
     background = DarkCanvas,
     onBackground = DarkHeadingInk,
     surface = DarkCanvasBlack,
     onSurface = DarkHeadingInk,
     surfaceVariant = DarkRaisedSurface,
     onSurfaceVariant = DarkBodyInk,
-    surfaceContainerLowest = DarkCanvasBlack,
+    surfaceContainerLowest = Color(0xFF0A0C10),
     surfaceContainerLow = DarkCanvas,
     surfaceContainer = DarkRaisedSurface,
     surfaceContainerHigh = DarkMutedSurface,
@@ -130,8 +178,8 @@ private val CameloShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(26.dp),
 )
 
 @Composable

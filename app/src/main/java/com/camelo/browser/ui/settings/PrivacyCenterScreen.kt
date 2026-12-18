@@ -107,7 +107,10 @@ fun PrivacyCenterScreen(
     val protectionRatio = activeShieldCount / 5f
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CameloTheme.gradients.canvasBrush),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             CameloBrandTopBar(
@@ -132,7 +135,6 @@ fun PrivacyCenterScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(CameloTheme.gradients.canvasBrush)
                 .padding(innerPadding),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -453,6 +455,7 @@ private fun ProtectionToggleCard(
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+                colors = CameloTheme.switchColors(),
                 modifier = Modifier.testTag(testTag),
             )
         }

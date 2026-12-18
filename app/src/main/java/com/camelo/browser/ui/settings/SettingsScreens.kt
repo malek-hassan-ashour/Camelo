@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
@@ -154,6 +155,12 @@ fun SettingsScreen(
     onNavigateBookmarks: () -> Unit,
     onNavigateDownloads: () -> Unit,
     onOpenMenu: () -> Unit,
+    onOpenPasswordVault: () -> Unit = {},
+    onOpenAppearance: () -> Unit = {},
+    translationConsentGranted: Boolean = false,
+    onClearTranslationCache: () -> Unit = {},
+    onResetTranslationConsent: () -> Unit = {},
+    onClearLanguagePacks: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentLayoutDirection = LocalLayoutDirection.current
@@ -212,7 +219,10 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CameloTheme.gradients.canvasBrush),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -238,7 +248,6 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(CameloTheme.gradients.canvasBrush)
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
@@ -387,7 +396,7 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Palette,
                         title = stringResource(R.string.theme_title),
                         subtitle = themeLabel,
-                        onClick = { showThemeDialog = true },
+                        onClick = onOpenAppearance,
                         testTag = "settings_theme",
                     )
                     GroupDivider()
@@ -437,6 +446,14 @@ fun SettingsScreen(
                         ),
                         onClick = onOpenPrivacyCenter,
                         testTag = "settings_privacy_center",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Key,
+                        title = stringResource(R.string.vault_title),
+                        subtitle = stringResource(R.string.vault_settings_subtitle),
+                        onClick = onOpenPasswordVault,
+                        testTag = "settings_password_vault",
                     )
                     GroupDivider()
                     SettingsNavRow(
@@ -683,6 +700,32 @@ fun SettingsScreen(
                         onClick = { showLanguageDialog = true },
                         testTag = "settings_language",
                     )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Language,
+                        title = stringResource(R.string.translate_settings_title),
+                        subtitle = stringResource(R.string.translate_settings_subtitle),
+                        onClick = onClearTranslationCache,
+                        testTag = "settings_translation_clear_cache",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.Language,
+                        title = stringResource(R.string.translate_packs_title),
+                        subtitle = stringResource(R.string.translate_packs_subtitle),
+                        onClick = onClearLanguagePacks,
+                        testTag = "settings_translation_packs",
+                    )
+                    if (translationConsentGranted) {
+                        GroupDivider()
+                        SettingsNavRow(
+                            icon = Icons.Outlined.Language,
+                            title = stringResource(R.string.translate_reset_consent_title),
+                            subtitle = stringResource(R.string.translate_reset_consent_subtitle),
+                            onClick = onResetTranslationConsent,
+                            testTag = "settings_translation_reset_consent",
+                        )
+                    }
                 }
 
                 // ABOUT
@@ -1417,6 +1460,7 @@ private fun SettingsToggleRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            colors = CameloTheme.switchColors(),
             modifier = Modifier.testTag(testTag),
         )
     }
