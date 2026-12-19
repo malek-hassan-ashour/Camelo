@@ -1,6 +1,19 @@
 # CAMELO Browser for Android
 
+[![Latest release](https://img.shields.io/github/v/release/malek-hassan-ashour/Camelo?label=release&color=1F6FEB)](https://github.com/malek-hassan-ashour/Camelo/releases/latest)
+[![Release downloads](https://img.shields.io/github/downloads/malek-hassan-ashour/Camelo/total?label=downloads&color=2EA043)](https://github.com/malek-hassan-ashour/Camelo/releases)
+[![License](https://img.shields.io/github/license/malek-hassan-ashour/Camelo?label=license)](https://github.com/malek-hassan-ashour/Camelo/blob/main/LICENSE)
+[![Minimum Android](https://img.shields.io/badge/min%20Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/malek-hassan-ashour/Camelo#supported-android-versions)
+
 CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpack Compose, and Android WebView. It is maintained by **Malek Hassan Ashour** and derived from the open-source DuckDuckGo Android browser (Apache License 2.0), preserving upstream notices and layering in independent open-source privacy, reading, security, and translation components.
+
+---
+
+## Download
+
+[![Download the latest APK](https://img.shields.io/badge/Download_latest_APK-2EA043?style=for-the-badge&logo=android&logoColor=white)](https://github.com/malek-hassan-ashour/Camelo/releases/latest/download/app-release.apk)
+
+The button always points at the newest release, so nothing here needs editing after a new version ships. Every release is signed with the same key, so the APK installs as an update over an older version without uninstalling it or losing data.
 
 ---
 
@@ -12,7 +25,7 @@ CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpa
 | **Version Code** | `4` |
 | **Application ID** | `com.camelo.browser` |
 | **Namespace** | `com.camelo.browser` |
-| **Repository** | `https://github.com/malek-hassan-ashour/camelo` |
+| **Repository** | `https://github.com/malek-hassan-ashour/Camelo` |
 
 ---
 
@@ -296,3 +309,4 @@ Physical-device rendering, WebView JavaScript injection against live third-party
 - Cosmetic CSS filtering support alongside `adblock-rust` network blocking.
 - Dedicated isolated profile/cookie handling for incognito browsing when supported by WebView APIs.
 - Expanded automated screenshot and RTL layout verification tests.
+
