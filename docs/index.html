@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAMELO — Lightweight Privacy-Focused Android Browser with Adblock and Arabic RTL</title>
+<meta name="description" content="CAMELO is a free, open-source Android browser with request-level adblock, tracker protection, a full Arabic RTL interface, an on-device Data Usage Meter, incognito tabs that close themselves and reader mode. Apache-2.0, Android 8.0+.">
+<meta name="keywords" content="Android browser, adblock, ad blocker, privacy-focused browser, Arabic RTL browser, lightweight WebView browser, data usage meter, open source Android app, متصفح أندرويد, متصفح أندرويد خفيف, مانع الإعلانات, حجب الإعلانات, متصفح يحترم الخصوصية, متصفح عربي RTL, عدّاد استهلاك الإنترنت">
+<meta name="author" content="Malek Hassan Ashour">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#060A14">
+<link rel="canonical" href="https://malek-hassan-ashour.github.io/Camelo/">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="sitemap.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060A14'/%3E%3Cpath d='M42 22a14 14 0 1 0 0 20' fill='none' stroke='%23A5D8FF' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CAMELO Browser">
+<meta property="og:url" content="https://malek-hassan-ashour.github.io/Camelo/">
+<meta property="og:title" content="CAMELO — Lightweight Privacy-Focused Android Browser with Adblock">
+<meta property="og:description" content="Request-level adblock, tracker protection, a full Arabic RTL interface and an on-device Data Usage Meter. Free, open source, Android 8.0+.">
+<meta property="og:image" content="https://malek-hassan-ashour.github.io/Camelo/screenshots/home-dark.jpg">
+<meta property="og:image:alt" content="CAMELO Android browser Home screen in dark theme">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CAMELO — Privacy-Focused Android Browser with Adblock">
+<meta name="twitter:description" content="Arabic RTL interface, request-level adblock, Data Usage Meter and incognito tabs that close themselves. Free and open source.">
+<meta name="twitter:image" content="https://malek-hassan-ashour.github.io/Camelo/screenshots/home-dark.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "CAMELO Browser",
+  "alternateName": "CAMELO",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Android 8.0+",
+  "description": "CAMELO is a lightweight, privacy-focused Android browser with request-level adblock, tracker protection, a full Arabic RTL interface and an on-device Data Usage Meter.",
+  "url": "https://malek-hassan-ashour.github.io/Camelo/",
+  "downloadUrl": "https://github.com/malek-hassan-ashour/Camelo/releases/latest",
+  "softwareVersion": "1.2.0",
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "Malek Hassan Ashour" },
+  "sameAs": "https://github.com/malek-hassan-ashour/Camelo",
+  "screenshot": [
+    "https://malek-hassan-ashour.github.io/Camelo/screenshots/home-dark.jpg",
+    "https://malek-hassan-ashour.github.io/Camelo/screenshots/home-light.jpg",
+    "https://malek-hassan-ashour.github.io/Camelo/screenshots/menu.jpg",
+    "https://malek-hassan-ashour.github.io/Camelo/screenshots/downloads.jpg",
+    "https://malek-hassan-ashour.github.io/Camelo/screenshots/incognito.jpg"
+  ]
+}
+</script>
+
+<style>
+:root{
+  --bg:#060A14; --bg2:#0B1B3A; --card:rgba(255,255,255,.05); --line:rgba(165,216,255,.16);
+  --text:#EAF1FF; --muted:#9FB0CC; --accent:#A5D8FF; --accent2:#2EA043;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:radial-gradient(1200px 600px at 50% -10%, #14306B 0%, var(--bg2) 35%, var(--bg) 75%);
+  color:var(--text); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;
+  min-height:100vh;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:8px 12px;border-radius:8px;z-index:9}
+
+header{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 0}
+.brand{font-weight:700;letter-spacing:.14em;font-size:15px}
+.nav nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+.nav nav a{color:var(--muted)}
+.nav nav a:hover{color:var(--text)}
+
+.hero{padding:56px 0 28px;text-align:center}
+h1{font-size:clamp(26px,5vw,42px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+.lede{max-width:660px;margin:0 auto 26px;color:var(--muted);font-size:clamp(16px,2.2vw,18px)}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid transparent}
+.btn-primary{background:var(--accent2);color:#fff}
+.btn-primary:hover{text-decoration:none;filter:brightness(1.08)}
+.btn-ghost{border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{text-decoration:none;background:var(--card)}
+.fineprint{color:var(--muted);font-size:13px;margin:0}
+
+section{padding:44px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(20px,3vw,26px);margin:0 0 8px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:680px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+
+.shots{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+figure{margin:0;text-align:center}
+figure img{width:100%;max-width:220px;height:auto;border-radius:16px;border:1px solid var(--line);background:#0B1B3A}
+figcaption{color:var(--muted);font-size:13px;margin-top:8px}
+
+.limits ul{margin:0;padding-left:20px;color:var(--muted)}
+.limits li{margin-bottom:8px}
+
+#arabic{direction:rtl;text-align:right;font-family:"IBM Plex Sans Arabic","Noto Sans Arabic",-apple-system,"Segoe UI",Tahoma,sans-serif}
+#arabic .sub{margin-inline:0}
+#arabic ul{padding-right:20px;padding-left:0;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+footer a{color:var(--muted);text-decoration:underline}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand">CAMELO</div>
+    <nav aria-label="Sections">
+      <a href="#download">Download</a>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#limits">Limits</a>
+      <a href="#arabic" lang="ar">العربية</a>
+      <a href="https://github.com/malek-hassan-ashour/Camelo">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap hero">
+    <h1>CAMELO — a lightweight, privacy-focused <span>Android browser</span></h1>
+    <p class="lede">Request-level adblock, tracker protection, a full Arabic RTL interface and an on-device Data Usage Meter, in a browser built on a single Android WebView. Free and open source.</p>
+    <div class="cta" id="download">
+      <a class="btn btn-primary" href="https://github.com/malek-hassan-ashour/Camelo/releases/latest">Download Latest APK</a>
+      <a class="btn btn-ghost" href="https://github.com/malek-hassan-ashour/Camelo">View source on GitHub</a>
+    </div>
+    <p class="fineprint">Android 8.0 (API 26) and newer · Apache License 2.0 · Latest release on GitHub</p>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What CAMELO does</h2>
+      <p class="sub">Every item below is implemented in the current repository. Features that are planned or only partly built are listed in the README's feature status table, not here.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Adblock at the network level</h3>
+          <p>Brave's <code>adblock-rust</code> engine with EasyList and EasyPrivacy, fetched over HTTPS at runtime. Matching happens on network requests only: no cosmetic element hiding or scriptlets yet.</p>
+        </div>
+        <div class="card">
+          <h3>Tracker protection and HTTPS upgrade</h3>
+          <p>A curated tracker list, automatic HTTPS upgrade, Global Privacy Control signalling and removal of tracking parameters from URLs.</p>
+        </div>
+        <div class="card">
+          <h3>Arabic RTL browser, English included</h3>
+          <p>An Arabic-first interface with full right-to-left layout, the IBM Plex Sans Arabic font, Eastern or Western digits, and a complete English version.</p>
+        </div>
+        <div class="card">
+          <h3>Data Usage Meter</h3>
+          <p>On-device Wi-Fi versus mobile and browsing versus downloads, approximate per-site ranking, billing-cycle periods, 80% and 100% alerts, and CSV export.</p>
+        </div>
+        <div class="card">
+          <h3>Incognito that closes itself</h3>
+          <p>Leaving the app closes every incognito tab. Incognito never records history or per-site usage.</p>
+        </div>
+        <div class="card">
+          <h3>Reader mode and RSS</h3>
+          <p>Readability4J extraction with Jsoup sanitising for clean article reading, plus a cached two-column news grid on the Home screen.</p>
+        </div>
+        <div class="card">
+          <h3>Encrypted password vault</h3>
+          <p>Local AES-256-GCM storage with keys held in the Android Keystore, and device backup disabled.</p>
+        </div>
+        <div class="card">
+          <h3>Small, auditable surface</h3>
+          <p>Kotlin and Jetpack Compose on Android WebView, with three permissions: INTERNET, ACCESS_NETWORK_STATE and optional POST_NOTIFICATIONS.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <h2>Screenshots</h2>
+      <p class="sub">The app's own screens, in Arabic, on a phone.</p>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/home-dark.jpg" alt="CAMELO Android browser Home screen in dark theme with omnibox, shortcut tiles, Smart Mode toggle and RSS news feed" width="720" height="1600" loading="lazy" decoding="async">
+          <figcaption>Home, dark theme</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/home-light.jpg" alt="CAMELO Android browser Home screen in light theme with omnibox, shortcut tiles and news feed" width="720" height="1600" loading="lazy" decoding="async">
+          <figcaption>Home, light theme</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/menu.jpg" alt="CAMELO Android browser menu bottom sheet with quick navigation strip and action tiles" width="720" height="1600" loading="lazy" decoding="async">
+          <figcaption>Browser menu</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/downloads.jpg" alt="CAMELO Android browser downloads screen with PDF, APK, images and video filter chips" width="720" height="1600" loading="lazy" decoding="async">
+          <figcaption>Downloads</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/incognito.jpg" alt="CAMELO Android browser incognito tab page in Arabic explaining what is and is not saved" width="720" height="1600" loading="lazy" decoding="async">
+          <figcaption>Incognito</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits" class="limits">
+    <div class="wrap">
+      <h2>What it does not do</h2>
+      <p class="sub">Stated plainly, because a browser that oversells privacy is worse than one that admits its edges.</p>
+      <ul>
+        <li>Ad blocking filters network requests only. Cosmetic CSS hiding and scriptlet injection are not implemented.</li>
+        <li>Anti-fingerprinting runs in WebView JavaScript: canvas, audio, hardware and screen properties and temporary storage. It does not cover WebRTC ICE leaks or font enumeration, and it cannot stop OS- or network-level fingerprinting.</li>
+        <li>Page translation sends extracted text to the public MyMemory API, which is online-only and capped per day. Do not translate private or sensitive pages.</li>
+        <li>Incognito tabs share WebView's cookie manager. They record nothing locally and close when you leave the app, but they are not a separate process sandbox.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="arabic" lang="ar" dir="rtl">
+    <div class="wrap">
+      <h2>نظرة عامة بالعربية</h2>
+      <p class="sub">كاميلو متصفح أندرويد خفيف يهتم بالخصوصية، مبني على Android WebView بلغة Kotlin وواجهة Jetpack Compose.</p>
+      <p>يجمع المتصفح بين حجب الإعلانات والتتبّع على مستوى طلبات الشبكة، وواجهة عربية كاملة من اليمين إلى اليسار، وعدّاد لاستهلاك الإنترنت داخل التطبيق، وتبويبات تصفح متخفٍّ تُغلق نفسها عند الخروج، ووضع قراءة، وخزنة كلمات مرور مشفّرة محلياً، وموجز أخبار، وترجمة صفحات إنجليزي↔عربي خفيفة. مجاني ومفتوح المصدر بترخيص Apache 2.0، وأقل إصدار مدعوم هو Android 8.0.</p>
+      <ul>
+        <li>حجب الإعلانات على مستوى طلبات الشبكة فقط، بدون إخفاء عناصر أو سكربتات.</li>
+        <li>الترجمة تعمل عبر خدمة MyMemory المجانية على الإنترنت، فلا تُستخدم مع الصفحات الخاصة.</li>
+        <li>التبويبات المتخفية تتشارك ملف تعريف الارتباط مع الويب في النظام، وتُغلق عند الخروج من التطبيق.</li>
+      </ul>
+      <p><a class="btn btn-primary" href="https://github.com/malek-hassan-ashour/Camelo/releases/latest">تحميل آخر إصدار</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>CAMELO is developed by Malek Hassan Ashour and derived from DuckDuckGo Android under the Apache License 2.0, with original notices preserved. DuckDuckGo and Brave are trademarks of their respective owners; CAMELO is not affiliated with or endorsed by either.</p>
+    <p><a href="https://github.com/malek-hassan-ashour/Camelo">Repository</a> · <a href="https://github.com/malek-hassan-ashour/Camelo/releases">Releases</a> · <a href="https://github.com/malek-hassan-ashour/Camelo/blob/main/LICENSE">License</a> · <a href="https://github.com/malek-hassan-ashour/Camelo/blob/main/THIRD_PARTY_NOTICES.md">Third-party notices</a> · <a href="sitemap.xml">Sitemap</a></p>
+  </div>
+</footer>
+</body>
+</html>
