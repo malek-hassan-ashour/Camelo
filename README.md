@@ -8,8 +8,8 @@ CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpa
 
 | Field | Value |
 |---|---|
-| **Version Name** | `1.1.0` |
-| **Version Code** | `3` |
+| **Version Name** | `1.2.0` |
+| **Version Code** | `4` |
 | **Application ID** | `com.camelo.browser` |
 | **Namespace** | `com.camelo.browser` |
 | **Repository** | `https://github.com/malek-hassan-ashour/camelo` |
@@ -18,7 +18,7 @@ CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpa
 
 ## Project Overview
 
-CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.1.0` introduces a refreshed visual design system (soft ice-blue light mode, deep obsidian/graphite dark mode, refined blue accents, a 3-column menu tile sheet, Tab Manager with active blue borders, and a visual theme picker with live mini previews), alongside previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
+CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.2.0` builds on the soft blue glassmorphism light mode and deep obsidian dark mode with a redesigned Arabic-first (RTL) Home screen, a gently animated Home background with battery/thermal safeguards, an on-device **Data Usage Meter** with locale-aware units (EN/AR), a **Gallery** powered by `Media3`, automatic Incognito session closing on app exit, and previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
 
 ---
 
@@ -28,20 +28,24 @@ Only features present and verified in the current repository are listed below:
 
 | Feature | Status | Implementation Summary |
 |---|---|---|
-| Core Android WebView browsing & tabs | Implemented | Multi-tab browsing, active/incognito tab switcher, desktop mode toggle, find in page, share page, downloads via system manager |
-| Bookmarks, shortcuts & history | Implemented | Stored locally via Room (`CameloDatabase`) with favorites grid on the New Tab page |
+| Core Android WebView browsing & tabs | Implemented | Multi-tab browsing, active/incognito tab switcher, persistent top Omnibox while browsing, desktop mode toggle, find in page, share page, downloads via system manager |
+| Incognito mode & auto-close | Implemented | Dedicated Incognito landing view; leaving the app closes all Incognito tabs automatically (excluding configuration changes and PiP) |
+| Bookmarks, shortcuts & history | Implemented | Stored locally via Room (`CameloDatabase` v5); 4-column Home shortcuts with cached favicons, "Add site", and long-press edit/remove/reorder |
 | Fireproof sites & data clearing ("Fire") | Implemented | Clears tabs, history, and cookies while preserving explicitly Fireproofed domains |
 | DuckDuckGo-derived tracker list & HTTPS upgrade | Implemented | Curated tracker database, HTTPS auto-upgrade, GPC header signaling, URL tracking-parameter stripping |
 | Brave `adblock-rust` JNI layer | Implemented | `libcamelo_adblock.so` (`arm64-v8a`, `armeabi-v7a`, `x86_64`) + runtime HTTPS download of EasyList & EasyPrivacy |
 | Anti-Fingerprinting Protection | Implemented | Separate license-segregated document-start JS assets (`ddg_core_protections.js` & strict-only `canvasblocker_strict_rects.js`) |
 | Reader Mode | Implemented | `Readability4J 1.0.8` extraction + `Jsoup 1.21.1` XSS sanitization; adjustable font size |
-| RSS News Feed & Editorial News Grid | Implemented | `prof18/RSS-Parser 6.0.10` + `Jsoup 1.21.1` HTML cleanup; 2-column Editorial News cards + local topic matching |
+| RSS News Feed & Editorial News Grid | Implemented | `prof18/RSS-Parser 6.0.10` + `Jsoup 1.21.1` HTML cleanup; cached, collapsible 2-column news grid with skeleton loading cards |
+| Data Usage Meter (`استهلاك الإنترنت`) | Implemented | Foreground `TrafficStats` deltas, Wi-Fi/mobile & browsing/downloads splits, approximate per-site ranking (Incognito excluded), billing cycle periods, RTL/LTR bar chart + table, live KB/s pill, 80%/100% alerts, CSV export, reset, Room v5 tables |
+| Locale-aware data & speed units | Implemented | `DataUsageFormatter` and `DataUsageNotifier` automatically switch between English (`B`, `KB`, `MB`, `GB`, `KB/s`) and Arabic (`بايت`, `كيلوبايت`, `ميجابايت`, `جيجابايت`, `كيلوبايت/ث`) when app language changes, while honoring Eastern/Western digits |
+| Local Gallery & Media Playback | Implemented | Local downloaded media library with `AndroidX Media3 1.7.1`, private storage management, and filename parsing |
 | Encrypted Password Vault & Autofill Status | Implemented | Local AES-256-GCM storage backed by Android Keystore (`android:allowBackup="false"`); links to system Autofill settings |
 | Picture-in-Picture (PiP) | Implemented | Android system PiP API (16:9 aspect ratio) triggered from the browser menu |
 | Lightweight Page Translation (EN ↔ AR) | Implemented | JS DOM injector (`camelo_translator.js`) + MyMemory Free API over HTTPS with explicit consent & in-memory cache |
 | GitHub Release Update Checker | Implemented | Queries GitHub Releases API via WorkManager + optional `POST_NOTIFICATIONS` alert |
-| Bilingual UI & RTL Support | Implemented | English (`values/`) and Arabic (`values-ar/`) with manual RTL/LTR override |
-| Appearance & Theme Picker (`v1.1.0`) | Implemented | Light, Dark, and System Default visual preview cards with live theme switching |
+| Bilingual UI, RTL & Digits | Implemented | English (`values/`) and Arabic (`values-ar/`) with manual RTL/LTR override, `IBM Plex Sans Arabic`, and Eastern/Western numeral toggle |
+| Appearance & Animated Home Background | Implemented | Light, Dark, and System Default theme picker plus a calm 5-blob animated Home gradient (~30 fps, AGSL on API 33+, 0.5× Canvas fallback) with Battery Saver / `< 20%` battery / thermal / reduce-motion / low-RAM freeze toggles |
 | Offline Neural Page Translation (e.g., Argos / Bergamot) | Planned / Not Bundled | Online mode only (`0 MB` download); native offline runtime is not bundled |
 | Full System AutofillService Provider | Not Implemented | App provides a local encrypted vault and links to Android's system Autofill settings |
 | Cosmetic / Scriptlet Ad-Blocking Rules | Not Implemented | Brave `adblock-rust` layer operates on network request matching only |
@@ -90,13 +94,14 @@ Page translation is implemented with a lightweight JavaScript DOM extractor/rest
 
 ## Screenshots & Visual Design
 
-No committed screenshot PNG files are stored in the repository yet. The `v1.1.0` interface consists of:
+No committed screenshot PNG files are stored in the repository yet. The `v1.2.0` interface consists of:
 
-- **Home Screen:** Soft ice-blue canvas (Light Mode) / obsidian canvas (Dark Mode), centered CAMELO emblem and wordmark, pill search/address bar, 4-column rounded square shortcuts, 2-column Editorial News card grid, Privacy Overview, and Camelo Player card.
-- **Browser Interface:** Rounded pill URL bar with lock/shield indicator and reload/clear button, plus a dedicated bottom browsing bar (`Back`, `Forward`, `Search`, square tab-count badge, `Menu`).
+- **Home Screen:** Animated soft blue radial-blob gradient in Light Mode (`#B8D2FF` base with `#CFE0FF`, `#9FC1FF`, `#E4EEFF`, `#A5D8FF`, `#C4C8FF`) / deep navy in Dark Mode (`#060A14` base with `#0B1B3A`, `#14306B`, `#1F4A9E`), single centered CAMELO emblem and wordmark, expandable central Omnibox (no misleading lock icon on Home), 4-column favicon shortcuts grid with "Add site" and long-press actions, clear Smart Mode toggle, collapsible cached news section with skeleton cards, and a subtle readability scrim preserving WCAG AA contrast.
+- **Browser Interface:** Persistent pinned top Omnibox while browsing (secure lock / insecure warning indicator for real sites), rounded floating glassmorphic bottom browsing bar, and an optional live data usage pill.
+- **Data Usage Screen:** Period filter chips (`Today`, `Last 7 days`, `This month`, `Custom cycle`), Wi-Fi vs mobile and browsing vs downloads split cards, RTL/LTR daily bar chart with accessible text-table toggle, top 10 approximate sites card, monthly mobile limit alerts, CSV export, and reset controls. All data and speed units follow the active app language (English `B/KB/MB/GB/KB/s` or Arabic `بايت/كيلوبايت/ميجابايت/جيجابايت/كيلوبايت/ث`).
 - **Tab Manager:** 2-column preview grid with active/incognito segmented control, crisp blue border on the active tab, and a centered circular `+` button.
 - **Browser Menu Sheet:** Rounded bottom sheet with a quick navigation strip and a 3-column grid of rounded action tiles.
-- **Settings & Appearance:** Grouped obsidian/graphite cards (Dark Mode) / crisp white cards (Light Mode) with blue pill switches and a dedicated Appearance screen featuring live mini previews for **Light**, **Dark**, and **System Default**.
+- **Settings & Appearance:** Grouped obsidian/graphite cards (Dark Mode) / crisp white cards (Light Mode) with live theme preview cards, numeral style toggle (Eastern/Western digits), **Animated background**, and **Pause motion on power save** switches (both enabled by default).
 
 ---
 
@@ -124,6 +129,7 @@ Exact versions verified from `gradle/libs.versions.toml`:
 | Readability4J | `1.0.8` |
 | Jsoup | `1.21.1` |
 | prof18 RSS-Parser | `6.0.10` |
+| AndroidX Media3 (`exoplayer`, `ui`, `common`) | `1.7.1` |
 | Brave `adblock-rust` (native `.so`) | `0.13.7` (JNI `0.21.1`) |
 | JUnit / Robolectric / Test Core | `4.13.2` / `4.16.1` / `1.6.1` |
 
@@ -170,7 +176,7 @@ CAMELO declares only three permissions:
 |---|---|
 | `android.permission.INTERNET` | Loading web pages, RSS feeds, filter lists, update checks, and opted-in translation requests |
 | `android.permission.ACCESS_NETWORK_STATE` | Checking network availability before sync/download tasks |
-| `android.permission.POST_NOTIFICATIONS` | Optional runtime permission (Android 13+) for new GitHub release alerts |
+| `android.permission.POST_NOTIFICATIONS` | Optional runtime permission (Android 13+) for new GitHub release and mobile data limit (80%/100%) alerts |
 
 ---
 
@@ -192,7 +198,9 @@ app/src/main/
 ├── java/com/camelo/browser/
 │   ├── CameloApplication.kt
 │   ├── MainActivity.kt
-│   ├── data/                               # Downloads, Room DB, RSS news, DataStore prefs, GitHub updates
+│   ├── data/                               # Downloads, Room DB (v5), RSS news, DataStore prefs, GitHub updates
+│   ├── datausage/                          # TrafficStats sampler, Room entities/DAO, repository, formatter, notifier
+│   ├── gallery/                            # Local media storage manager, filename parser, Room entities/DAO & VM
 │   ├── privacy/
 │   │   ├── brave/                          # Brave adblock-rust JNI engine, EasyList/EasyPrivacy manager
 │   │   └── fingerprint/                    # Anti-fingerprinting config, allowlist & manager
@@ -201,15 +209,17 @@ app/src/main/
 │   ├── translation/                        # Translation injector, cache, MyMemory client, observer, restorer
 │   └── ui/
 │       ├── browser/                        # BrowserScreen, NewTabPage, Omnibar, BrowserSheets, TranslationBar
-│       ├── components/                     # Shared top bar & bottom navigation bars
+│       ├── components/                     # Shared top bar, bottom navigation bars & cached favicons
+│       ├── datausage/                      # Data Usage screen, bar chart, split cards, top sites, live pill & sheets
+│       ├── gallery/                        # Gallery screens & Media3 playback UI
 │       ├── library/                        # Bookmarks, History & Downloads screens
 │       ├── navigation/                     # Type-safe Navigation Compose routes
 │       ├── reader/                         # ReaderModeScreen
 │       ├── settings/                       # Settings, Appearance, Privacy Center, Vault, Brave & FP sections
 │       ├── tabs/                           # TabSwitcherScreen (Tab Manager)
-│       └── theme/                          # Color, Theme, Typography & shared switch styling
+│       └── theme/                          # Color, Theme, Typography, AnimatedBackgroundState & AnimatedGradientBackground
 └── res/
-    ├── font/                               # Bundled Plus Jakarta Sans, Inter & JetBrains Mono
+    ├── font/                               # Bundled IBM Plex Sans Arabic, Plus Jakarta Sans, Inter & JetBrains Mono
     ├── values/                             # English strings
     └── values-ar/                          # Arabic strings
 ```
@@ -218,11 +228,16 @@ app/src/main/
 
 ## Tests
 
-The project includes 5 local JVM / Robolectric test suites under `app/src/test/java/com/camelo/browser/`:
+The project includes 10 local JVM / Robolectric test files (12 test classes) under `app/src/test/java/com/camelo/browser/`:
 
-- `CameloStartupRobolectricTest`
+- `AnimatedBackgroundUnitTest`
 - `BraveAdblockIntegrationRobolectricTest`
+- `CameloGalleryRobolectricTest` (includes `CameloGalleryUiSmokeRobolectricTest`)
+- `CameloStartupRobolectricTest`
+- `DataUsageMeterRobolectricTest` (includes `DataUsageUiSmokeRobolectricTest`)
 - `FingerprintingProtectionRobolectricTest`
+- `HomeRedesignUnitTest`
+- `IncognitoModeRobolectricTest`
 - `OpenSourceFeaturesRobolectricTest`
 - `PageTranslationRobolectricTest`
 
@@ -248,7 +263,9 @@ Physical-device rendering, WebView JavaScript injection against live third-party
 
 ## Known Limitations
 
-- WebView shares a single `CookieManager` across regular and incognito tabs.
+- **Data Usage Meter:** Measures app-level `TrafficStats` deltas while CAMELO is in the foreground (with a pause/resume capture), so totals may differ slightly from Android system usage. Per-site attribution is **approximate** (assigned to the active foreground tab at sample time).
+- **Animated Home Background:** On Android 13+ (API 33+), the AGSL `RuntimeShader` runs directly on the GPU at full viewport resolution, while older Android versions and frozen frames use a `0.5×` reduced-resolution Canvas bitmap buffer. The ~30 fps cadence uses a `34 ms` coroutine delay rather than VSync alignment, thermal throttling detection requires Android 10 (API 29+), `ANIMATOR_DURATION_SCALE` is re-checked on resume, and bright overlap contrast is mitigated by a subtle static scrim.
+- WebView shares a single `CookieManager` across regular and incognito tabs (though Incognito tabs auto-close when leaving the app and never record history or per-site data usage).
 - `android:usesCleartextTraffic="true"` remains enabled for non-HTTPS fallback compatibility.
 - Anti-fingerprinting via WebView JS cannot eliminate lower-layer network or GPU/OS fingerprints.
 - Brave `adblock-rust` performs network request filtering only (no cosmetic CSS hiding or scriptlets).
