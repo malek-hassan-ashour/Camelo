@@ -1,11 +1,11 @@
-# CAMELO Browser for Android
+# CAMELO Browser for Android: Privacy-Focused, with Adblock, Arabic RTL and a Data Usage Meter
 
 [![Latest release](https://img.shields.io/github/v/release/malek-hassan-ashour/Camelo?label=release&color=1F6FEB)](https://github.com/malek-hassan-ashour/Camelo/releases/latest)
 [![Release downloads](https://img.shields.io/github/downloads/malek-hassan-ashour/Camelo/total?label=downloads&color=2EA043)](https://github.com/malek-hassan-ashour/Camelo/releases)
 [![License](https://img.shields.io/github/license/malek-hassan-ashour/Camelo?label=license)](https://github.com/malek-hassan-ashour/Camelo/blob/main/LICENSE)
 [![Minimum Android](https://img.shields.io/badge/min%20Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/malek-hassan-ashour/Camelo#supported-android-versions)
 
-CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpack Compose, and Android WebView. It is maintained by **Malek Hassan Ashour** and derived from the open-source DuckDuckGo Android browser (Apache License 2.0), preserving upstream notices and layering in independent open-source privacy, reading, security, and translation components.
+CAMELO is a lightweight, privacy-focused Android browser built on a single Android WebView with Kotlin and Jetpack Compose. It combines request-level adblock and tracker protection with a full Arabic RTL browser interface (English included), an on-device Data Usage Meter, incognito tabs that close themselves when you leave the app, reader mode, an encrypted local password vault, RSS news and lightweight EN↔AR page translation. It is maintained by **Malek Hassan Ashour** and derived from the open-source DuckDuckGo Android browser (Apache License 2.0), preserving upstream notices and layering in independent open-source privacy, reading, security, and translation components.
 
 ---
 
@@ -13,7 +13,7 @@ CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpa
 
 [![Download the latest APK](https://img.shields.io/badge/Download_latest_APK-2EA043?style=for-the-badge&logo=android&logoColor=white)](https://github.com/malek-hassan-ashour/Camelo/releases/latest/download/app-release.apk)
 
-The button always points at the newest release, so nothing here needs editing after a new version ships. Every release is signed with the same key, so the APK installs as an update over an older version without uninstalling it or losing data.
+The button always points at the newest release, so nothing here needs editing after a new version ships. The same download, the feature list and the screenshots are also on the landing page: **https://malek-hassan-ashour.github.io/Camelo/** Every release is signed with the same key, so the APK installs as an update over an older version without uninstalling it or losing data.
 
 ---
 
@@ -35,11 +35,11 @@ The interface ships in Arabic with full RTL support, and these are the app's own
 
 | | |
 |---|---|
-| <img src="docs/screenshots/home-light.jpg" alt="CAMELO Home screen in light theme with the omnibox, shortcut tiles, Smart Mode toggle and news feed" width="260"> | <img src="docs/screenshots/home-dark.jpg" alt="CAMELO Home screen in dark theme with the omnibox, shortcut tiles, Smart Mode toggle and news feed" width="260"> |
+| <img src="docs/screenshots/home-light.jpg" alt="CAMELO Android browser Home screen in light theme: omnibox, shortcut tiles, Smart Mode toggle and RSS news feed" width="260"> | <img src="docs/screenshots/home-dark.jpg" alt="CAMELO Android browser Home screen in dark theme: omnibox, shortcut tiles, Smart Mode toggle and RSS news feed" width="260"> |
 | **Home, light theme.** Omnibox, shortcut tiles, Smart Mode and the news feed. | **Home, dark theme.** The same layout on the deep navy background. |
-| <img src="docs/screenshots/menu.jpg" alt="CAMELO browser menu bottom sheet with the quick navigation strip and action tiles" width="260"> | <img src="docs/screenshots/downloads.jpg" alt="CAMELO downloads screen with PDF, APK, images and video filter chips" width="260"> |
+| <img src="docs/screenshots/menu.jpg" alt="CAMELO Android browser menu bottom sheet with a quick navigation strip and tiles for bookmarks, history, downloads, privacy and data usage" width="260"> | <img src="docs/screenshots/downloads.jpg" alt="CAMELO Android browser downloads screen with PDF, APK, images and video filter chips" width="260"> |
 | **Browser menu.** Quick navigation strip and tiles for bookmarks, history, downloads, privacy, data usage, gallery and clearing data. | **Downloads.** Filter chips for PDF, APK, images and video. |
-| <img src="docs/screenshots/incognito.jpg" alt="CAMELO incognito tab page explaining what is and is not saved" width="260"> | |
+| <img src="docs/screenshots/incognito.jpg" alt="CAMELO Android browser incognito tab page in Arabic explaining what is and is not saved" width="260"> | |
 | **Incognito.** Explains what is not saved and closes its tabs when you leave the app. | |
 
 ---
@@ -47,6 +47,16 @@ The interface ships in Arabic with full RTL support, and these are the app's own
 ## Project Overview
 
 CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.2.0` builds on the soft blue glassmorphism light mode and deep obsidian dark mode with a redesigned Arabic-first (RTL) Home screen, a gently animated Home background with battery/thermal safeguards, an on-device **Data Usage Meter** with locale-aware units (EN/AR), a **Gallery** powered by `Media3`, automatic Incognito session closing on app exit, and previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
+
+## نظرة عامة بالعربية
+
+**CAMELO (كاميلو)** متصفح أندرويد خفيف يهتم بالخصوصية، مبني على `Android WebView` بلغة Kotlin وواجهة Jetpack Compose. يجمع بين حجب الإعلانات والتتبّع على مستوى طلبات الشبكة، وواجهة عربية كاملة من اليمين إلى اليسار (RTL) مع إنجليزية كاملة، وعدّاد لاستهلاك الإنترنت داخل التطبيق، وتبويبات تصفح متخفٍّ تُغلق نفسها عند الخروج، ووضع قراءة، وخزنة كلمات مرور مشفّرة محلياً، وموجز أخبار RSS، وترجمة صفحات إنجليزي↔عربي خفيفة.
+
+المتصفح مجاني ومفتوح المصدر بترخيص Apache 2.0، ومبني على شفرة متصفح DuckDuckGo لأندرويد مع الحفاظ على حقوق النسخ الأصلية. النسخة الحالية `1.2.0` وأقل إصدار مدعوم هو Android 8.0 (API 26).
+
+- **تحميل آخر إصدار:** [app-release.apk](https://github.com/malek-hassan-ashour/Camelo/releases/latest/download/app-release.apk)
+- **حجب الإعلانات:** على مستوى طلبات الشبكة فقط، بدون إخفاء عناصر CSS أو سكربتات.
+- **الترجمة:** تعمل عبر خدمة MyMemory المجانية على الإنترنت، فلا تُستخدم مع الصفحات الخاصة أو الحساسة.
 
 ---
 
@@ -309,4 +319,3 @@ Physical-device rendering, WebView JavaScript injection against live third-party
 - Cosmetic CSS filtering support alongside `adblock-rust` network blocking.
 - Dedicated isolated profile/cookie handling for incognito browsing when supported by WebView APIs.
 - Expanded automated screenshot and RTL layout verification tests.
-
