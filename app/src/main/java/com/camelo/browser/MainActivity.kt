@@ -375,6 +375,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenGalleryDataManagement = { navigateSingleTop(GalleryDataManagementRoute) },
                                 onSetShowNewsOnHome = viewModel::setShowNewsOnHome,
                                 onSetUseEasternArabicDigits = viewModel::setUseEasternArabicDigits,
+                                onSetAnimatedBackgroundEnabled = viewModel::setAnimatedBackgroundEnabled,
+                                onSetPauseMotionOnPowerSave = viewModel::setPauseMotionOnPowerSave,
                             )
                         }
 
@@ -594,6 +596,7 @@ class MainActivity : ComponentActivity() {
         dataUsageViewModel.repository.startForegroundTracking(
             sampler = dataUsageSampler,
             useEasternArabicDigitsProvider = { viewModel.uiState.value.settings.useEasternArabicDigits },
+            appLanguageProvider = { viewModel.uiState.value.settings.appLanguage },
         )
     }
 
@@ -601,6 +604,7 @@ class MainActivity : ComponentActivity() {
         dataUsageViewModel.repository.pauseForegroundTracking(
             sampler = dataUsageSampler,
             useEasternArabicDigits = viewModel.uiState.value.settings.useEasternArabicDigits,
+            appLanguage = viewModel.uiState.value.settings.appLanguage,
         )
         super.onPause()
     }

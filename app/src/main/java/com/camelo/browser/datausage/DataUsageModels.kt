@@ -1,5 +1,7 @@
 package com.camelo.browser.datausage
 
+import android.content.Context
+import androidx.core.os.ConfigurationCompat
 import com.camelo.browser.ui.theme.formatDigits
 import java.time.LocalDate
 import java.time.YearMonth
@@ -217,31 +219,44 @@ object PeriodCalculator {
 }
 
 /**
- * Formats byte counts using 1024-base units with 1 decimal place in Arabic:
- * بايت، كيلوبايت، ميجابايت، جيجابايت. Honors the user's digit preference.
+ * Formats byte counts using 1024-base units with 1 decimal place in the active app language:
+ * Arabic (بايت، كيلوبايت، ميجابايت، جيجابايت) or English (B, KB, MB, GB).
+ * Honors the user's digit preference.
  */
 object DataUsageFormatter {
     private const val KB = 1024.0
     private const val MB = KB * 1024.0
     private const val GB = MB * 1024.0
 
-    fun formatBytesArabic(
+    fun isArabicLocale(context: Context): Boolean {
+        val lang = ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language ?: return false
+        return lang.equals("ar", ignoreCase = true)
+    }
+
+    fun formatBytes(
         bytes: Long,
         easternArabicDigits: Boolean,
+        isArabic: Boolean = true,
     ): String {
         val safe = bytes.coerceAtLeast(0L).toDouble()
         val (valueStr, unit) = when {
-            safe < KB -> String.format(Locale.US, "%.0f", safe) to "بايت"
-            safe < MB -> String.format(Locale.US, "%.1f", safe / KB) to "كيلوبايت"
-            safe < GB -> String.format(Locale.US, "%.1f", safe / MB) to "ميجابايت"
-            else -> String.format(Locale.US, "%.1f", safe / GB) to "جيجابايت"
+            safe < KB -> String.format(Locale.US, "%.0f", safe) to if (isArabic) "بايت" else "B"
+            safe < MB -> String.format(Locale.US, "%.1f", safe / KB) to if (isArabic) "كيلوبايت" else "KB"
+            safe < GB -> String.format(Locale.US, "%.1f", safe / MB) to if (isArabic) "ميجابايت" else "MB"
+            else -> String.format(Locale.US, "%.1f", safe / GB) to if (isArabic) "جيجابايت" else "GB"
         }
         return "${formatDigits(valueStr, easternArabicDigits)} $unit"
     }
 
+    fun formatBytesArabic(
+        bytes: Long,
+        easternArabicDigits: Boolean,
+    ): String = formatBytes(bytes, easternArabicDigits, isArabic = true)
+
     fun formatSpeedKbPerSec(
         bytesPerSec: Long,
         easternArabicDigits: Boolean,
+        isArabic: Boolean = true,
     ): String {
         val kbPerSec = (bytesPerSec.coerceAtLeast(0L).toDouble() / KB)
         val formatted = if (kbPerSec >= 100.0) {
@@ -249,7 +264,8 @@ object DataUsageFormatter {
         } else {
             String.format(Locale.US, "%.1f", kbPerSec)
         }
-        return "${formatDigits(formatted, easternArabicDigits)} كيلوبايت/ث"
+        val unit = if (isArabic) "كيلوبايت/ث" else "KB/s"
+        return "${formatDigits(formatted, easternArabicDigits)} $unit"
     }
 
     fun formatPercent(
@@ -271,13 +287,16 @@ object DataUsageFormatter {
     fun formatLimitLabel(
         limitMb: Long,
         easternArabicDigits: Boolean,
+        isArabic: Boolean = true,
     ): String {
         if (limitMb <= 0L) return ""
         return if (limitMb >= 1024L) {
             val gb = limitMb.toDouble() / 1024.0
-            "${formatDigits(String.format(Locale.US, "%.1f", gb), easternArabicDigits)} جيجابايت"
+            val unit = if (isArabic) "جيجابايت" else "GB"
+            "${formatDigits(String.format(Locale.US, "%.1f", gb), easternArabicDigits)} $unit"
         } else {
-            "${formatDigits(limitMb.toString(), easternArabicDigits)} ميجابايت"
+            val unit = if (isArabic) "ميجابايت" else "MB"
+            "${formatDigits(limitMb.toString(), easternArabicDigits)} $unit"
         }
     }
 }

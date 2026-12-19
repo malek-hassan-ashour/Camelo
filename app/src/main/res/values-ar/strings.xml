@@ -611,6 +611,12 @@
     <string name="du_notif_80_body">تم استخدام %1$s من %2$s خلال الدورة الحالية.</string>
     <string name="du_notif_100_title">وصلت إلى الحد الشهري لبيانات الهاتف</string>
     <string name="du_notif_100_body">تم استخدام %1$s من %2$s خلال الدورة الحالية. لن يتم حظر التصفح.</string>
+
+    <!-- Animated Home Background -->
+    <string name="settings_animated_bg_title">خلفية متحركة</string>
+    <string name="settings_animated_bg_subtitle">تدرج أزرق هادئ ومتنفس في الشاشة الرئيسية فقط</string>
+    <string name="settings_pause_motion_power_title">إيقاف الحركة عند توفير الطاقة</string>
+    <string name="settings_pause_motion_power_subtitle">تثبيت الخلفية عند تفعيل توفير الطاقة أو البطارية أقل من 20% أو ارتفاع الحرارة</string>
 </resources>
 
 

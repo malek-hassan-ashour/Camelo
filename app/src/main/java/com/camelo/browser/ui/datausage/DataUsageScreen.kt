@@ -96,6 +96,7 @@ fun DataUsageScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val eastern = CameloTheme.useEasternArabicDigits
+    val isArabic = DataUsageFormatter.isArabicLocale(context)
 
     var showExplainer by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
@@ -200,6 +201,7 @@ fun DataUsageScreen(
                                 totalBytes = state.summary.totalBytes,
                                 sessionBytes = state.liveMeter.sessionBytes,
                                 eastern = eastern,
+                                isArabic = isArabic,
                             )
                         }
 
@@ -255,6 +257,7 @@ fun DataUsageScreen(
                                 usedMobileBytes = state.mobileCycleBytes,
                                 alertLevel = state.alertLevel,
                                 onEditLimit = { showSettingsSheet = true },
+                                isArabic = isArabic,
                             )
                         }
 
@@ -427,6 +430,7 @@ private fun DataUsageTotalCard(
     totalBytes: Long,
     sessionBytes: Long,
     eastern: Boolean,
+    isArabic: Boolean,
 ) {
     val labelRes = if (period == UsagePeriod.TODAY) R.string.du_today_usage_label else R.string.du_total_usage_label
     Surface(
@@ -449,7 +453,7 @@ private fun DataUsageTotalCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = DataUsageFormatter.formatBytesArabic(totalBytes, eastern),
+                text = DataUsageFormatter.formatBytes(totalBytes, eastern, isArabic),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -458,7 +462,7 @@ private fun DataUsageTotalCard(
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Text(
-                    text = "${stringResource(R.string.du_session_label)}: ${DataUsageFormatter.formatBytesArabic(sessionBytes, eastern)}",
+                    text = "${stringResource(R.string.du_session_label)}: ${DataUsageFormatter.formatBytes(sessionBytes, eastern, isArabic)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -505,6 +509,7 @@ private fun MonthlyLimitSummaryCard(
     usedMobileBytes: Long,
     alertLevel: DataUsageAlertLevel,
     onEditLimit: () -> Unit,
+    isArabic: Boolean,
 ) {
     val eastern = CameloTheme.useEasternArabicDigits
     val limitBytes = settings.monthlyMobileLimitBytes
@@ -572,8 +577,8 @@ private fun MonthlyLimitSummaryCard(
                 Text(
                     text = stringResource(
                         R.string.du_limit_progress,
-                        DataUsageFormatter.formatBytesArabic(usedMobileBytes, eastern),
-                        DataUsageFormatter.formatLimitLabel(settings.monthlyMobileLimitMb, eastern),
+                        DataUsageFormatter.formatBytes(usedMobileBytes, eastern, isArabic),
+                        DataUsageFormatter.formatLimitLabel(settings.monthlyMobileLimitMb, eastern, isArabic),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

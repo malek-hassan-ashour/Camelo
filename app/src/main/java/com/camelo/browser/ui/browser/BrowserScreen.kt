@@ -52,6 +52,7 @@ import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrowsingBottomBar
 import com.camelo.browser.ui.datausage.LiveDataMeterPill
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.AnimatedGradientBackground
 import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
 
@@ -162,11 +163,20 @@ fun BrowserScreen(
     val bottomEnter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(220)) + slideInVertically(tween(240)) { it }
     val bottomExit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(180)) + slideOutVertically(tween(200)) { it }
 
+    val showAnimatedHomeBg = isNewTab && !isIncognitoActive
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(rootBgBrush),
     ) {
+        if (showAnimatedHomeBg) {
+            AnimatedGradientBackground(
+                isHomeVisible = true,
+                animatedBackgroundEnabled = uiState.settings.animatedBackgroundEnabled,
+                pauseMotionOnPowerSave = uiState.settings.pauseMotionOnPowerSave,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),

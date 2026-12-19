@@ -168,6 +168,8 @@ fun SettingsScreen(
     onOpenGalleryDataManagement: () -> Unit = {},
     onSetShowNewsOnHome: (Boolean) -> Unit = {},
     onSetUseEasternArabicDigits: (Boolean) -> Unit = {},
+    onSetAnimatedBackgroundEnabled: (Boolean) -> Unit = {},
+    onSetPauseMotionOnPowerSave: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentLayoutDirection = LocalLayoutDirection.current
@@ -460,6 +462,24 @@ fun SettingsScreen(
                         checked = settings.useEasternArabicDigits,
                         onCheckedChange = onSetUseEasternArabicDigits,
                         testTag = "settings_eastern_digits_switch",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = stringResource(R.string.settings_animated_bg_title),
+                        subtitle = stringResource(R.string.settings_animated_bg_subtitle),
+                        checked = settings.animatedBackgroundEnabled,
+                        onCheckedChange = onSetAnimatedBackgroundEnabled,
+                        testTag = "settings_animated_bg_switch",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.DarkMode,
+                        title = stringResource(R.string.settings_pause_motion_power_title),
+                        subtitle = stringResource(R.string.settings_pause_motion_power_subtitle),
+                        checked = settings.pauseMotionOnPowerSave,
+                        onCheckedChange = onSetPauseMotionOnPowerSave,
+                        testTag = "settings_pause_motion_power_switch",
                     )
                 }
 

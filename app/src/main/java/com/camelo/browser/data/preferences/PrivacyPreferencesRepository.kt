@@ -103,6 +103,8 @@ data class PrivacySettings(
     val newsCollapsed: Boolean = false,
     val useEasternArabicDigits: Boolean = false,
     val shortcutOrder: List<String> = emptyList(),
+    val animatedBackgroundEnabled: Boolean = true,
+    val pauseMotionOnPowerSave: Boolean = true,
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -177,6 +179,8 @@ class PrivacyPreferencesRepository(private val context: Context) {
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
                 ?: emptyList(),
+            animatedBackgroundEnabled = prefs[KEY_ANIMATED_BG_ENABLED] ?: true,
+            pauseMotionOnPowerSave = prefs[KEY_PAUSE_MOTION_POWER_SAVE] ?: true,
         )
     }
 
@@ -409,6 +413,18 @@ class PrivacyPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setAnimatedBackgroundEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_ANIMATED_BG_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setPauseMotionOnPowerSave(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_PAUSE_MOTION_POWER_SAVE] = enabled
+        }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -450,5 +466,7 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_NEWS_COLLAPSED = booleanPreferencesKey("news_collapsed")
         private val KEY_EASTERN_ARABIC_DIGITS = booleanPreferencesKey("use_eastern_arabic_digits")
         private val KEY_SHORTCUT_ORDER = stringPreferencesKey("shortcut_order")
+        private val KEY_ANIMATED_BG_ENABLED = booleanPreferencesKey("animated_background_enabled")
+        private val KEY_PAUSE_MOTION_POWER_SAVE = booleanPreferencesKey("pause_motion_on_power_save")
     }
 }

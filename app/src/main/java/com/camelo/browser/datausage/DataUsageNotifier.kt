@@ -7,12 +7,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.camelo.browser.MainActivity
 import com.camelo.browser.R
+import com.camelo.browser.data.preferences.AppLanguage
+import java.util.Locale
 
 /**
  * Posts one-time-per-cycle mobile data limit warnings at 80% and 100%.
@@ -39,6 +42,7 @@ class DataUsageNotifier(private val context: Context) {
         usedBytes: Long,
         limitMb: Long,
         easternArabicDigits: Boolean,
+        appLanguage: AppLanguage = AppLanguage.SYSTEM,
     ) {
         if (level == DataUsageAlertLevel.NONE) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -49,18 +53,20 @@ class DataUsageNotifier(private val context: Context) {
             if (!granted) return
         }
 
+        val localizedContext = resolveLocalizedContext(appLanguage)
+        val isArabic = DataUsageFormatter.isArabicLocale(localizedContext)
         ensureChannel()
-        val usedFormatted = DataUsageFormatter.formatBytesArabic(usedBytes, easternArabicDigits)
-        val limitFormatted = DataUsageFormatter.formatLimitLabel(limitMb, easternArabicDigits)
+        val usedFormatted = DataUsageFormatter.formatBytes(usedBytes, easternArabicDigits, isArabic)
+        val limitFormatted = DataUsageFormatter.formatLimitLabel(limitMb, easternArabicDigits, isArabic)
 
         val title = when (level) {
-            DataUsageAlertLevel.LIMIT_100 -> context.getString(R.string.du_notif_100_title)
-            DataUsageAlertLevel.WARNING_80 -> context.getString(R.string.du_notif_80_title)
+            DataUsageAlertLevel.LIMIT_100 -> localizedContext.getString(R.string.du_notif_100_title)
+            DataUsageAlertLevel.WARNING_80 -> localizedContext.getString(R.string.du_notif_80_title)
             DataUsageAlertLevel.NONE -> return
         }
         val body = when (level) {
-            DataUsageAlertLevel.LIMIT_100 -> context.getString(R.string.du_notif_100_body, usedFormatted, limitFormatted)
-            DataUsageAlertLevel.WARNING_80 -> context.getString(R.string.du_notif_80_body, usedFormatted, limitFormatted)
+            DataUsageAlertLevel.LIMIT_100 -> localizedContext.getString(R.string.du_notif_100_body, usedFormatted, limitFormatted)
+            DataUsageAlertLevel.WARNING_80 -> localizedContext.getString(R.string.du_notif_80_body, usedFormatted, limitFormatted)
             DataUsageAlertLevel.NONE -> return
         }
 
@@ -88,6 +94,18 @@ class DataUsageNotifier(private val context: Context) {
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
+    }
+
+    private fun resolveLocalizedContext(language: AppLanguage): Context {
+        val targetLocale = when (language) {
+            AppLanguage.SYSTEM -> return context
+            AppLanguage.ENGLISH -> Locale.forLanguageTag("en")
+            AppLanguage.ARABIC -> Locale.forLanguageTag("ar")
+        }
+        val config = Configuration(context.resources.configuration)
+        config.setLocale(targetLocale)
+        config.setLayoutDirection(targetLocale)
+        return context.createConfigurationContext(config)
     }
 
     companion object {

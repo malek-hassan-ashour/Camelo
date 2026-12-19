@@ -611,6 +611,12 @@
     <string name="du_notif_80_body">Used %1$s of %2$s this billing cycle.</string>
     <string name="du_notif_100_title">Mobile data limit reached</string>
     <string name="du_notif_100_body">Used %1$s of %2$s this billing cycle. Browsing is not blocked.</string>
+
+    <!-- Animated Home Background -->
+    <string name="settings_animated_bg_title">Animated background</string>
+    <string name="settings_animated_bg_subtitle">Gentle drifting blue gradient on the Home screen</string>
+    <string name="settings_pause_motion_power_title">Pause motion on power save</string>
+    <string name="settings_pause_motion_power_subtitle">Freeze background when Battery Saver is on, battery is under 20%, or device warms up</string>
 </resources>
 
 

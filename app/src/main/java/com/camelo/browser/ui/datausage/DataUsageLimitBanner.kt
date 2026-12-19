@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ fun DataUsageLimitBanner(
     if (alertLevel == DataUsageAlertLevel.NONE || limitMb <= 0L) return
 
     val eastern = CameloTheme.useEasternArabicDigits
+    val isArabic = DataUsageFormatter.isArabicLocale(LocalContext.current)
     val is100 = alertLevel == DataUsageAlertLevel.LIMIT_100
     val containerColor = if (is100) {
         MaterialTheme.colorScheme.errorContainer
@@ -50,8 +52,8 @@ fun DataUsageLimitBanner(
     } else {
         CameloTheme.gradients.warningColor
     }
-    val usedText = DataUsageFormatter.formatBytesArabic(usedMobileBytes, eastern)
-    val limitText = DataUsageFormatter.formatLimitLabel(limitMb, eastern)
+    val usedText = DataUsageFormatter.formatBytes(usedMobileBytes, eastern, isArabic)
+    val limitText = DataUsageFormatter.formatLimitLabel(limitMb, eastern, isArabic)
 
     Surface(
         modifier = modifier

@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +42,7 @@ fun DataUsageTopSitesCard(
     modifier: Modifier = Modifier,
 ) {
     val eastern = CameloTheme.useEasternArabicDigits
+    val isArabic = DataUsageFormatter.isArabicLocale(LocalContext.current)
 
     Surface(
         modifier = modifier
@@ -93,6 +95,7 @@ fun DataUsageTopSitesCard(
                     TopSiteUsageRow(
                         site = site,
                         eastern = eastern,
+                        isArabic = isArabic,
                     )
                     if (index < sites.lastIndex) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -107,6 +110,7 @@ fun DataUsageTopSitesCard(
 private fun TopSiteUsageRow(
     site: SiteUsageSummary,
     eastern: Boolean,
+    isArabic: Boolean,
 ) {
     val reduceMotion = CameloTheme.reduceMotion
     val animatedFill by animateFloatAsState(
@@ -146,7 +150,7 @@ private fun TopSiteUsageRow(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = DataUsageFormatter.formatBytesArabic(site.bytes, eastern),
+                    text = DataUsageFormatter.formatBytes(site.bytes, eastern, isArabic),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

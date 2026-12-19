@@ -1342,6 +1342,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { prefs.setUseEasternArabicDigits(enabled) }
     }
 
+    fun setAnimatedBackgroundEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefs.setAnimatedBackgroundEnabled(enabled) }
+    }
+
+    fun setPauseMotionOnPowerSave(enabled: Boolean) {
+        viewModelScope.launch { prefs.setPauseMotionOnPowerSave(enabled) }
+    }
+
     fun setChromeBarsVisible(visible: Boolean) {
         if (_chromeBarsVisible.value != visible) {
             _chromeBarsVisible.value = visible

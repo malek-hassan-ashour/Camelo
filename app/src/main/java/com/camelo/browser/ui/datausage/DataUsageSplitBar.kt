@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ fun DataUsageSplitCard(
     modifier: Modifier = Modifier,
 ) {
     val eastern = CameloTheme.useEasternArabicDigits
+    val isArabic = DataUsageFormatter.isArabicLocale(LocalContext.current)
     val reduceMotion = CameloTheme.reduceMotion
     val total = (primaryBytes + secondaryBytes).coerceAtLeast(0L)
     val rawPrimaryRatio = if (total > 0L) (primaryBytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
@@ -55,11 +57,12 @@ fun DataUsageSplitCard(
         label = "split_ratio",
     )
 
-    val primaryText = DataUsageFormatter.formatBytesArabic(primaryBytes, eastern)
-    val secondaryText = DataUsageFormatter.formatBytesArabic(secondaryBytes, eastern)
+    val primaryText = DataUsageFormatter.formatBytes(primaryBytes, eastern, isArabic)
+    val secondaryText = DataUsageFormatter.formatBytes(secondaryBytes, eastern, isArabic)
     val primaryPct = DataUsageFormatter.formatPercent(if (total > 0L) rawPrimaryRatio else 0f, eastern)
     val secondaryPct = DataUsageFormatter.formatPercent(if (total > 0L) 1f - rawPrimaryRatio else 0f, eastern)
-    val summaryDescription = "$title: $primaryLabel $primaryText ($primaryPct)، $secondaryLabel $secondaryText ($secondaryPct)"
+    val sep = if (isArabic) "، " else ", "
+    val summaryDescription = "$title: $primaryLabel $primaryText ($primaryPct)$sep$secondaryLabel $secondaryText ($secondaryPct)"
 
     Surface(
         modifier = modifier

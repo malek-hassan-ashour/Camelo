@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ fun DataUsageBarChartCard(
     modifier: Modifier = Modifier,
 ) {
     val eastern = CameloTheme.useEasternArabicDigits
+    val isArabic = DataUsageFormatter.isArabicLocale(LocalContext.current)
     val reduceMotion = CameloTheme.reduceMotion
     val layoutDirection = LocalLayoutDirection.current
     var showTextTable by remember { mutableStateOf(false) }
@@ -76,11 +78,10 @@ fun DataUsageBarChartCard(
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
     val totalInChart = remember(dailyPoints) { dailyPoints.sumOf { it.totalBytes } }
-    val chartCd = buildString {
-        append(if (chartRange == ChartRange.DAYS_7) "7" else "30")
-        append(" ")
-        append("days total ")
-        append(DataUsageFormatter.formatBytesArabic(totalInChart, eastern))
+    val chartCd = if (isArabic) {
+        "إجمالي ${if (chartRange == ChartRange.DAYS_7) "7" else "30"} يوم ${DataUsageFormatter.formatBytes(totalInChart, eastern, true)}"
+    } else {
+        "${if (chartRange == ChartRange.DAYS_7) "7" else "30"} days total ${DataUsageFormatter.formatBytes(totalInChart, eastern, false)}"
     }
 
     Surface(
@@ -156,6 +157,7 @@ fun DataUsageBarChartCard(
                     DailyUsageTextTable(
                         points = dailyPoints.reversed(), // Most recent first for quick reading
                         eastern = eastern,
+                        isArabic = isArabic,
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -225,7 +227,7 @@ fun DataUsageBarChartCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = DataUsageFormatter.formatBytesArabic(maxBytes, eastern),
+                                    text = DataUsageFormatter.formatBytes(maxBytes, eastern, isArabic),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -247,6 +249,7 @@ fun DataUsageBarChartCard(
 private fun DailyUsageTextTable(
     points: List<DailyUsagePoint>,
     eastern: Boolean,
+    isArabic: Boolean,
 ) {
     Column(
         modifier = Modifier
@@ -295,7 +298,7 @@ private fun DailyUsageTextTable(
                     maxLines = 1,
                 )
                 Text(
-                    text = DataUsageFormatter.formatBytesArabic(point.wifiBytes, eastern),
+                    text = DataUsageFormatter.formatBytes(point.wifiBytes, eastern, isArabic),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -303,7 +306,7 @@ private fun DailyUsageTextTable(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = DataUsageFormatter.formatBytesArabic(point.mobileBytes, eastern),
+                    text = DataUsageFormatter.formatBytes(point.mobileBytes, eastern, isArabic),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -311,7 +314,7 @@ private fun DailyUsageTextTable(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = DataUsageFormatter.formatBytesArabic(point.totalBytes, eastern),
+                    text = DataUsageFormatter.formatBytes(point.totalBytes, eastern, isArabic),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),

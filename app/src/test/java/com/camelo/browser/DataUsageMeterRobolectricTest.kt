@@ -143,6 +143,16 @@ class DataUsageMeterRobolectricTest {
         assertEquals("1.5 ميجابايت", DataUsageFormatter.formatBytesArabic(1_572_864L, easternArabicDigits = false))
         assertEquals("1.0 جيجابايت", DataUsageFormatter.formatBytesArabic(1_073_741_824L, easternArabicDigits = false))
         assertEquals("10.0 كيلوبايت/ث", DataUsageFormatter.formatSpeedKbPerSec(10_240L, easternArabicDigits = false))
+        assertEquals("500 ميجابايت", DataUsageFormatter.formatLimitLabel(500L, easternArabicDigits = false, isArabic = true))
+        assertEquals("2.0 جيجابايت", DataUsageFormatter.formatLimitLabel(2_048L, easternArabicDigits = false, isArabic = true))
+
+        assertEquals("512 B", DataUsageFormatter.formatBytes(512L, easternArabicDigits = false, isArabic = false))
+        assertEquals("2.5 KB", DataUsageFormatter.formatBytes(2_560L, easternArabicDigits = false, isArabic = false))
+        assertEquals("1.5 MB", DataUsageFormatter.formatBytes(1_572_864L, easternArabicDigits = false, isArabic = false))
+        assertEquals("1.0 GB", DataUsageFormatter.formatBytes(1_073_741_824L, easternArabicDigits = false, isArabic = false))
+        assertEquals("10.0 KB/s", DataUsageFormatter.formatSpeedKbPerSec(10_240L, easternArabicDigits = false, isArabic = false))
+        assertEquals("500 MB", DataUsageFormatter.formatLimitLabel(500L, easternArabicDigits = false, isArabic = false))
+        assertEquals("2.0 GB", DataUsageFormatter.formatLimitLabel(2_048L, easternArabicDigits = false, isArabic = false))
     }
 
     @Test

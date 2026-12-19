@@ -1,5 +1,6 @@
 package com.camelo.browser.datausage
 
+import com.camelo.browser.data.preferences.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,11 +76,12 @@ class DataUsageRepository(
     fun startForegroundTracking(
         sampler: DataUsageSampler,
         useEasternArabicDigitsProvider: () -> Boolean,
+        appLanguageProvider: () -> AppLanguage = { AppLanguage.SYSTEM },
     ) {
         if (samplerJob?.isActive == true) return
         samplerJob = scope.launch {
             sampler.observeForegroundSamples(DataUsageSampler.SAMPLE_INTERVAL_MS).collect { sample ->
-                ingestSample(sample, useEasternArabicDigitsProvider())
+                ingestSample(sample, useEasternArabicDigitsProvider(), appLanguageProvider())
             }
         }
         if (flushJob?.isActive != true) {
@@ -98,6 +100,7 @@ class DataUsageRepository(
     fun pauseForegroundTracking(
         sampler: DataUsageSampler,
         useEasternArabicDigits: Boolean,
+        appLanguage: AppLanguage = AppLanguage.SYSTEM,
     ) {
         samplerJob?.cancel()
         samplerJob = null
@@ -107,7 +110,7 @@ class DataUsageRepository(
         scope.launch {
             val pauseSample = sampler.captureOneShot()
             if (pauseSample != null) {
-                ingestSample(pauseSample, useEasternArabicDigits)
+                ingestSample(pauseSample, useEasternArabicDigits, appLanguage)
             }
             flushToDatabase()
             _liveMeter.value = _liveMeter.value.copy(currentSpeedBytesPerSec = 0L)
@@ -117,6 +120,7 @@ class DataUsageRepository(
     suspend fun ingestSample(
         sample: TrafficSampleEvent,
         useEasternArabicDigits: Boolean = false,
+        appLanguage: AppLanguage = AppLanguage.SYSTEM,
     ) {
         if (sample.wasRebootOrReset) {
             _liveMeter.value = _liveMeter.value.copy(currentSpeedBytesPerSec = 0L)
@@ -168,7 +172,7 @@ class DataUsageRepository(
         }
 
         if (sample.transport == NetworkTransport.MOBILE) {
-            checkAndEmitMobileLimitAlert(useEasternArabicDigits)
+            checkAndEmitMobileLimitAlert(useEasternArabicDigits, appLanguage)
         }
     }
 
@@ -223,7 +227,10 @@ class DataUsageRepository(
         return level to totalMobile
     }
 
-    private suspend fun checkAndEmitMobileLimitAlert(useEasternArabicDigits: Boolean) {
+    private suspend fun checkAndEmitMobileLimitAlert(
+        useEasternArabicDigits: Boolean,
+        appLanguage: AppLanguage,
+    ) {
         val settings = preferences.settingsFlow.first()
         if (settings.monthlyMobileLimitMb <= 0L) return
         val (level, usedMobileBytes) = evaluateCurrentAlertLevel()
@@ -242,6 +249,7 @@ class DataUsageRepository(
             usedBytes = usedMobileBytes,
             limitMb = settings.monthlyMobileLimitMb,
             easternArabicDigits = useEasternArabicDigits,
+            appLanguage = appLanguage,
         )
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,8 +40,9 @@ fun LiveDataMeterPill(
     modifier: Modifier = Modifier,
 ) {
     val eastern = CameloTheme.useEasternArabicDigits
-    val sessionLabel = DataUsageFormatter.formatBytesArabic(liveMeter.sessionBytes, eastern)
-    val speedLabel = DataUsageFormatter.formatSpeedKbPerSec(liveMeter.currentSpeedBytesPerSec, eastern)
+    val isArabic = DataUsageFormatter.isArabicLocale(LocalContext.current)
+    val sessionLabel = DataUsageFormatter.formatBytes(liveMeter.sessionBytes, eastern, isArabic)
+    val speedLabel = DataUsageFormatter.formatSpeedKbPerSec(liveMeter.currentSpeedBytesPerSec, eastern, isArabic)
     val cdText = stringResource(R.string.du_live_pill_cd, sessionLabel, speedLabel)
 
     Surface(
