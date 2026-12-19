@@ -16,6 +16,21 @@ CAMELO is a minimalist, privacy-focused Android browser built with Kotlin, Jetpa
 
 ---
 
+## Screenshots
+
+The interface ships in Arabic with full RTL support, and these are the app's own screens as they appear on a phone.
+
+| | |
+|---|---|
+| <img src="docs/screenshots/home-light.jpg" alt="CAMELO Home screen in light theme with the omnibox, shortcut tiles, Smart Mode toggle and news feed" width="260"> | <img src="docs/screenshots/home-dark.jpg" alt="CAMELO Home screen in dark theme with the omnibox, shortcut tiles, Smart Mode toggle and news feed" width="260"> |
+| **Home, light theme.** Omnibox, shortcut tiles, Smart Mode and the news feed. | **Home, dark theme.** The same layout on the deep navy background. |
+| <img src="docs/screenshots/menu.jpg" alt="CAMELO browser menu bottom sheet with the quick navigation strip and action tiles" width="260"> | <img src="docs/screenshots/downloads.jpg" alt="CAMELO downloads screen with PDF, APK, images and video filter chips" width="260"> |
+| **Browser menu.** Quick navigation strip and tiles for bookmarks, history, downloads, privacy, data usage, gallery and clearing data. | **Downloads.** Filter chips for PDF, APK, images and video. |
+| <img src="docs/screenshots/incognito.jpg" alt="CAMELO incognito tab page explaining what is and is not saved" width="260"> | |
+| **Incognito.** Explains what is not saved and closes its tabs when you leave the app. | |
+
+---
+
 ## Project Overview
 
 CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.2.0` builds on the soft blue glassmorphism light mode and deep obsidian dark mode with a redesigned Arabic-first (RTL) Home screen, a gently animated Home background with battery/thermal safeguards, an on-device **Data Usage Meter** with locale-aware units (EN/AR), a **Gallery** powered by `Media3`, automatic Incognito session closing on app exit, and previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
@@ -94,7 +109,7 @@ Page translation is implemented with a lightweight JavaScript DOM extractor/rest
 
 ## Screenshots & Visual Design
 
-No committed screenshot PNG files are stored in the repository yet. The `v1.2.0` interface consists of:
+The five screenshots above are committed in `docs/screenshots/`. The `v1.2.0` interface consists of:
 
 - **Home Screen:** Animated soft blue radial-blob gradient in Light Mode (`#B8D2FF` base with `#CFE0FF`, `#9FC1FF`, `#E4EEFF`, `#A5D8FF`, `#C4C8FF`) / deep navy in Dark Mode (`#060A14` base with `#0B1B3A`, `#14306B`, `#1F4A9E`), single centered CAMELO emblem and wordmark, expandable central Omnibox (no misleading lock icon on Home), 4-column favicon shortcuts grid with "Add site" and long-press actions, clear Smart Mode toggle, collapsible cached news section with skeleton cards, and a subtle readability scrim preserving WCAG AA contrast.
 - **Browser Interface:** Persistent pinned top Omnibox while browsing (secure lock / insecure warning indicator for real sites), rounded floating glassmorphic bottom browsing bar, and an optional live data usage pill.
