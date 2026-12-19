@@ -97,6 +97,12 @@ data class PrivacySettings(
     val fingerprintingProtectionMode: FingerprintingProtectionMode = FingerprintingProtectionMode.STANDARD,
     val fingerprintingAllowlist: Set<String> = emptySet(),
     val translationConsentGranted: Boolean = false,
+    val galleryAutoAddDownloads: Boolean = false,
+    val galleryAutoPlayNext: Boolean = true,
+    val showNewsOnHome: Boolean = true,
+    val newsCollapsed: Boolean = false,
+    val useEasternArabicDigits: Boolean = false,
+    val shortcutOrder: List<String> = emptyList(),
 )
 
 class PrivacyPreferencesRepository(private val context: Context) {
@@ -161,6 +167,16 @@ class PrivacyPreferencesRepository(private val context: Context) {
                 ?.toSet()
                 ?: emptySet(),
             translationConsentGranted = prefs[KEY_TRANSLATION_CONSENT] ?: false,
+            galleryAutoAddDownloads = prefs[KEY_GALLERY_AUTO_ADD] ?: false,
+            galleryAutoPlayNext = prefs[KEY_GALLERY_AUTO_PLAY_NEXT] ?: true,
+            showNewsOnHome = prefs[KEY_SHOW_NEWS_ON_HOME] ?: true,
+            newsCollapsed = prefs[KEY_NEWS_COLLAPSED] ?: false,
+            useEasternArabicDigits = prefs[KEY_EASTERN_ARABIC_DIGITS] ?: false,
+            shortcutOrder = prefs[KEY_SHORTCUT_ORDER]
+                ?.split("|")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?: emptyList(),
         )
     }
 
@@ -357,6 +373,42 @@ class PrivacyPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setGalleryAutoAddDownloads(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GALLERY_AUTO_ADD] = enabled
+        }
+    }
+
+    suspend fun setGalleryAutoPlayNext(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GALLERY_AUTO_PLAY_NEXT] = enabled
+        }
+    }
+
+    suspend fun setShowNewsOnHome(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SHOW_NEWS_ON_HOME] = enabled
+        }
+    }
+
+    suspend fun setNewsCollapsed(collapsed: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_NEWS_COLLAPSED] = collapsed
+        }
+    }
+
+    suspend fun setUseEasternArabicDigits(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_EASTERN_ARABIC_DIGITS] = enabled
+        }
+    }
+
+    suspend fun setShortcutOrder(orderedUrls: List<String>) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SHORTCUT_ORDER] = orderedUrls.joinToString("|")
+        }
+    }
+
     companion object {
         private val KEY_THEME = stringPreferencesKey("theme_mode")
         private val KEY_OMNIBAR_POSITION = stringPreferencesKey("omnibar_position")
@@ -392,5 +444,11 @@ class PrivacyPreferencesRepository(private val context: Context) {
         private val KEY_FP_MODE = stringPreferencesKey("fp_protection_mode")
         private val KEY_FP_ALLOWLIST = stringSetPreferencesKey("fp_allowlist_hosts")
         private val KEY_TRANSLATION_CONSENT = booleanPreferencesKey("translation_external_consent")
+        private val KEY_GALLERY_AUTO_ADD = booleanPreferencesKey("gallery_auto_add_downloads")
+        private val KEY_GALLERY_AUTO_PLAY_NEXT = booleanPreferencesKey("gallery_auto_play_next")
+        private val KEY_SHOW_NEWS_ON_HOME = booleanPreferencesKey("show_news_on_home")
+        private val KEY_NEWS_COLLAPSED = booleanPreferencesKey("news_collapsed")
+        private val KEY_EASTERN_ARABIC_DIGITS = booleanPreferencesKey("use_eastern_arabic_digits")
+        private val KEY_SHORTCUT_ORDER = stringPreferencesKey("shortcut_order")
     }
 }

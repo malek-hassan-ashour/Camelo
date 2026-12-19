@@ -13,6 +13,7 @@ import com.camelo.browser.data.local.BookmarkEntity
 import com.camelo.browser.data.local.DownloadEntity
 import com.camelo.browser.data.local.FireproofSiteEntity
 import com.camelo.browser.data.local.HistoryEntity
+import com.camelo.browser.data.news.NewsCacheStore
 import com.camelo.browser.data.news.NewsFeedState
 import com.camelo.browser.data.preferences.AppLanguage
 import com.camelo.browser.data.preferences.CameloPlayerMode
@@ -96,6 +97,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val adClickManager = container.adClickAttributionManager
     private val downloadController = container.downloadController
     private val newsRepository = container.newsRepository
+    private val newsCacheStore = NewsCacheStore(application)
     private val releaseManager = container.releaseManager
     private val braveEngine = container.braveAdblockEngine
     private val braveFilterManager = container.braveFilterListManager
@@ -136,6 +138,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val _tabPreviews = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
     private val _newsFeed = MutableStateFlow(NewsFeedState())
     private val _releaseStatus = MutableStateFlow<ReleaseCheckStatus>(ReleaseCheckStatus.Idle)
+    private val _chromeBarsVisible = MutableStateFlow(true)
+    val chromeBarsVisible: StateFlow<Boolean> = _chromeBarsVisible
 
     private var forceYouTubeOnce = false
     private val suppressedSegmentStarts = mutableSetOf<Int>()
@@ -342,7 +346,19 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 braveFilterManager.schedulePeriodicUpdates(false)
             }
             launch { passwordVault.load() }
-            refreshNewsFeed()
+            val cachedNews = newsCacheStore.load()
+            if (cachedNews != null && cachedNews.articles.isNotEmpty()) {
+                _newsFeed.value = NewsFeedState(
+                    articles = cachedNews.articles,
+                    analysis = cachedNews.analysis,
+                    isLoading = false,
+                    errorMessage = null,
+                    lastUpdatedAt = cachedNews.savedAtMillis,
+                )
+            }
+            if (initialSettings.showNewsOnHome) {
+                refreshNewsFeed()
+            }
         }
     }
 
@@ -505,12 +521,15 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         isCameloPlayer = isCameloPlayer,
                         cameloPlayerVideoId = cameloPlayerVideoId,
                         trackersBlockedOnPage = emptyList(),
+                        loadErrorMessage = null,
+                        isOfflineError = false,
                     )
                 } else {
                     tab
                 }
             }
         }
+        _chromeBarsVisible.value = true
         val tab = _tabs.value.firstOrNull { it.id == tabId }
         val webView = webViewRegistry.getOrCreate(
             tabId = tabId,
@@ -803,7 +822,36 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun saveBookmark(title: String, url: String, isFavorite: Boolean) {
         viewModelScope.launch {
             repository.saveBookmark(title, url, isFavorite)
-            showSnackbar("Bookmark saved")
+            showSnackbar(getApplication<Application>().getString(R.string.bookmark_saved_toast))
+        }
+    }
+
+    fun updateShortcut(bookmark: BookmarkEntity, newTitle: String, rawUrl: String) {
+        val resolved = UrlClassifier.resolveInputToUrl(rawUrl, httpsUpgrade = true)
+        viewModelScope.launch {
+            repository.updateBookmark(bookmark, newTitle.trim(), resolved)
+            if (bookmark.url != resolved) {
+                val currentOrder = prefs.settingsFlow.first().shortcutOrder.toMutableList()
+                val idx = currentOrder.indexOf(bookmark.url)
+                if (idx >= 0) {
+                    currentOrder[idx] = resolved
+                    prefs.setShortcutOrder(currentOrder)
+                }
+            }
+            showSnackbar(getApplication<Application>().getString(R.string.shortcut_updated))
+        }
+    }
+
+    fun reorderShortcut(url: String, moveEarlier: Boolean, visibleFavorites: List<BookmarkEntity>) {
+        viewModelScope.launch {
+            val orderedUrls = visibleFavorites.map { it.url }.toMutableList()
+            val idx = orderedUrls.indexOf(url)
+            if (idx < 0) return@launch
+            val targetIdx = if (moveEarlier) idx - 1 else idx + 1
+            if (targetIdx !in orderedUrls.indices) return@launch
+            val item = orderedUrls.removeAt(idx)
+            orderedUrls.add(targetIdx, item)
+            prefs.setShortcutOrder(orderedUrls)
         }
     }
 
@@ -1277,6 +1325,46 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun setShowNewsOnHome(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setShowNewsOnHome(enabled)
+            if (enabled && _newsFeed.value.articles.isEmpty()) {
+                refreshNewsFeed()
+            }
+        }
+    }
+
+    fun setNewsCollapsed(collapsed: Boolean) {
+        viewModelScope.launch { prefs.setNewsCollapsed(collapsed) }
+    }
+
+    fun setUseEasternArabicDigits(enabled: Boolean) {
+        viewModelScope.launch { prefs.setUseEasternArabicDigits(enabled) }
+    }
+
+    fun setChromeBarsVisible(visible: Boolean) {
+        if (_chromeBarsVisible.value != visible) {
+            _chromeBarsVisible.value = visible
+        }
+    }
+
+    fun retryActiveTab() {
+        val tab = uiState.value.activeTab ?: return
+        if (tab.isNewTabPage || tab.url.isBlank()) return
+        _tabs.update { list ->
+            list.map {
+                if (it.id == tab.id) it.copy(loadErrorMessage = null, isOfflineError = false, isLoading = true, progress = 12)
+                else it
+            }
+        }
+        val webView = webViewRegistry.getIfExists(tab.id)
+        if (webView != null) {
+            webView.loadUrl(tab.url)
+        } else {
+            loadUrlInTab(tab.id, tab.url, isCameloPlayer = tab.isCameloPlayer, cameloPlayerVideoId = tab.cameloPlayerVideoId)
+        }
+    }
+
     fun refreshNewsFeed(smartModeOverride: Boolean? = null) {
         viewModelScope.launch {
             val currentSettings = prefs.settingsFlow.first()
@@ -1304,19 +1392,21 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 smartMode = useSmart,
             )
             result.onSuccess { (articles, analysis) ->
+                val now = System.currentTimeMillis()
                 _newsFeed.value = NewsFeedState(
                     articles = articles,
                     analysis = analysis,
                     isLoading = false,
                     errorMessage = null,
-                    lastUpdatedAt = System.currentTimeMillis(),
+                    lastUpdatedAt = now,
                 )
+                newsCacheStore.save(articles, analysis, now)
             }.onFailure { err ->
                 _newsFeed.update {
                     it.copy(
                         analysis = previewAnalysis,
                         isLoading = false,
-                        errorMessage = err.message ?: "Unable to load news",
+                        errorMessage = if (it.articles.isEmpty()) (err.message ?: "Unable to load news") else null,
                     )
                 }
             }
@@ -1396,6 +1486,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                             progress = 15,
                             trackersBlockedOnPage = emptyList(),
                             adClickExemptionDomain = adClickManager.activeExemptionDomain(tabId),
+                            loadErrorMessage = null,
+                            isOfflineError = false,
                         )
                     } else {
                         tab
@@ -1457,6 +1549,35 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                     if (tab.id == tabId) tab.copy(progress = progress, isLoading = progress < 100) else tab
                 }
             }
+        }
+    }
+
+    override fun onPageError(tabId: String, url: String, description: String, isOffline: Boolean) {
+        mainHandler.post {
+            _tabs.update { list ->
+                list.map { tab ->
+                    if (tab.id == tabId) {
+                        tab.copy(
+                            isLoading = false,
+                            progress = 100,
+                            loadErrorMessage = description.ifBlank { "Unable to load page" },
+                            isOfflineError = isOffline,
+                        )
+                    } else {
+                        tab
+                    }
+                }
+            }
+            _chromeBarsVisible.value = true
+        }
+    }
+
+    override fun onScrollDelta(tabId: String, deltaY: Int) {
+        if (tabId != _activeTabId.value) return
+        if (deltaY > 18) {
+            setChromeBarsVisible(false)
+        } else if (deltaY < -14) {
+            setChromeBarsVisible(true)
         }
     }
 

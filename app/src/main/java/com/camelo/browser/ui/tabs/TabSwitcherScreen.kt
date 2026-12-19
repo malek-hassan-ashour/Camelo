@@ -76,7 +76,9 @@ import com.camelo.browser.ui.browser.IncognitoColors
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
+import com.camelo.browser.ui.theme.formatNumber
 
 @Composable
 fun TabSwitcherScreen(
@@ -113,6 +115,7 @@ fun TabSwitcherScreen(
                 onLockClick = onOpenPrivacyCenter,
                 onRefreshClick = { },
                 onMenuClick = onOpenMenu,
+                title = stringResource(R.string.tab_manager_title),
             )
         },
         bottomBar = {
@@ -165,20 +168,21 @@ fun TabSwitcherScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    val eastern = CameloTheme.useEasternArabicDigits
                     Text(
-                        text = stringResource(R.string.tab_manager_title),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        text = stringResource(R.string.open_tabs_summary, formatNumber(tabs.size, eastern)),
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Surface(
-                        shape = RoundedCornerShape(100.dp),
+                        shape = CameloShapesTokens.Chip,
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Text(
-                            text = tabs.size.toString(),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            text = formatNumber(tabs.size, eastern),
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                 }
@@ -219,7 +223,7 @@ fun TabSwitcherScreen(
                         modifier = Modifier.weight(1f),
                     )
                     SegmentTabButton(
-                        title = stringResource(R.string.incognito_tabs_count, incognitoTabs.size),
+                        title = stringResource(R.string.incognito_tabs_label_count, formatNumber(incognitoTabs.size, CameloTheme.useEasternArabicDigits)),
                         selected = showIncognito,
                         onClick = { showIncognito = true },
                         testTag = "segment_incognito_tabs",

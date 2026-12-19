@@ -35,7 +35,7 @@ class IncognitoModeRobolectricTest {
         composeTestRule.onNodeWithTag("home_search_input").assertIsDisplayed()
 
         // Open menu -> New Incognito Tab
-        composeTestRule.onNodeWithTag("header_menu_button").performClick()
+        composeTestRule.onNodeWithTag("bottom_nav_menu").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("menu_new_incognito").performClick()
         composeTestRule.waitForIdle()

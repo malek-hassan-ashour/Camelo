@@ -44,3 +44,21 @@ object PasswordVaultRoute
 
 @Serializable
 object AppearanceRoute
+
+@Serializable
+object GalleryRoute
+
+@Serializable
+data class GallerySeriesDetailRoute(val seriesId: Long)
+
+@Serializable
+data class GalleryMovieDetailRoute(val mediaId: Long)
+
+@Serializable
+data class GalleryPlayerRoute(val mediaId: Long)
+
+@Serializable
+object GalleryDataManagementRoute
+
+@Serializable
+object DataUsageRoute

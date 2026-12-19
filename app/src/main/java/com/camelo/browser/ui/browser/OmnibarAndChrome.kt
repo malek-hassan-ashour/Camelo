@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,8 +44,9 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Undo
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.GppMaybe
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -64,21 +64,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.camelo.browser.R
 import com.camelo.browser.privacy.UrlClassifier
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
+import com.camelo.browser.ui.theme.formatNumber
 
 @Composable
 fun BrowserOmnibar(
@@ -98,23 +97,29 @@ fun BrowserOmnibar(
 ) {
     val focusManager = LocalFocusManager.current
     val isNewTab = activeTab?.isNewTabPage != false
-    val displayText = if (isFocused) {
-        omnibarInput
-    } else if (isNewTab) {
-        ""
-    } else {
-        activeTab?.url.orEmpty()
+    val currentUrl = activeTab?.url.orEmpty()
+    val isHttps = currentUrl.startsWith("https://", ignoreCase = true) || currentUrl.startsWith("camelo://", ignoreCase = true)
+    val isRealWebsite = !isNewTab && currentUrl.isNotBlank()
+    val hostDisplay = activeTab?.displayHost?.takeIf { it.isNotBlank() } ?: currentUrl
+
+    val displayText = when {
+        isFocused -> omnibarInput
+        isNewTab -> ""
+        else -> hostDisplay
     }
-    val showYouTubeBadge = !isNewTab && !isFocused && isYouTubeAdBlockingActive && UrlClassifier.isYouTubeHost(activeTab?.url)
+    val showYouTubeBadge = isRealWebsite && !isFocused && isYouTubeAdBlockingActive && UrlClassifier.isYouTubeHost(currentUrl)
 
     val isIncognito = activeTab?.isIncognito == true
-    val barText = if (isIncognito) Color(0xFFF3F5F8) else MaterialTheme.colorScheme.onSurface
-    val barMuted = if (isIncognito) Color(0xFFAEB6C4) else MaterialTheme.colorScheme.onSurfaceVariant
-    val pillBg = if (isIncognito) Color(0xFF242830) else MaterialTheme.colorScheme.surface
+    val barText = if (isIncognito) Color(0xFFF1F5F9) else MaterialTheme.colorScheme.onSurface
+    val barMuted = if (isIncognito) Color(0xFFCBD5E1) else MaterialTheme.colorScheme.onSurfaceVariant
+    val pillBg = when {
+        isIncognito -> Color(0xFF242933)
+        else -> MaterialTheme.colorScheme.surface
+    }
     val pillBorder = when {
-        isFocused && isIncognito -> Color(0xFF8AB4F8)
+        isFocused && isIncognito -> Color(0xFF93C5FD)
         isFocused -> MaterialTheme.colorScheme.primary
-        isIncognito -> Color(0xFF353B46)
+        isIncognito -> Color(0xFF3A4252)
         else -> MaterialTheme.colorScheme.outlineVariant
     }
 
@@ -126,6 +131,8 @@ fun BrowserOmnibar(
             modifier = (
                 if (isIncognito) {
                     Modifier.background(Color(0xFF1A1D22))
+                } else if (CameloTheme.isLowEndDevice) {
+                    Modifier.background(MaterialTheme.colorScheme.surface)
                 } else {
                     Modifier.background(CameloTheme.gradients.headerBrush)
                 }
@@ -145,26 +152,15 @@ fun BrowserOmnibar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // Compact Home/Brand icon
-                Image(
-                    painter = painterResource(id = R.drawable.img_camelo_launcher),
-                    contentDescription = stringResource(R.string.brand_wordmark),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                )
-
-                // Pill URL bar (Screen 02 / Dark Incognito)
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(100.dp),
+                        .heightIn(min = 50.dp),
+                    shape = CameloShapesTokens.SearchBar,
                     color = pillBg,
-                    shadowElevation = if (isFocused && !isIncognito) 2.dp else 0.dp,
+                    shadowElevation = if (CameloTheme.isLowEndDevice) 0.dp else if (isFocused && !isIncognito) 2.dp else 0.dp,
                     border = BorderStroke(
-                        width = if (isFocused) 1.6.dp else 1.dp,
+                        width = if (isFocused) 1.8.dp else 1.dp,
                         color = pillBorder,
                     ),
                 ) {
@@ -174,26 +170,45 @@ fun BrowserOmnibar(
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
-                            onClick = onPrivacyShieldClick,
-                            modifier = Modifier.testTag("privacy_shield_button"),
-                        ) {
-                            val icon = when {
-                                isIncognito -> Icons.Outlined.VisibilityOff
-                                isSiteProtected -> Icons.Outlined.Lock
-                                else -> Icons.Rounded.GppMaybe
+                        // Show security indicator ONLY when a real website is loaded
+                        if (isRealWebsite) {
+                            IconButton(
+                                onClick = onPrivacyShieldClick,
+                                modifier = Modifier.testTag("privacy_shield_button"),
+                            ) {
+                                val icon = when {
+                                    isIncognito -> Icons.Outlined.VisibilityOff
+                                    isHttps -> Icons.Outlined.Lock
+                                    else -> Icons.Rounded.Warning
+                                }
+                                val tint = when {
+                                    isIncognito -> Color(0xFF93C5FD)
+                                    !isHttps -> CameloTheme.gradients.warningColor
+                                    isSiteProtected -> CameloTheme.gradients.secureColor
+                                    else -> MaterialTheme.colorScheme.error
+                                }
+                                val contentDesc = stringResource(
+                                    if (isHttps) R.string.connection_secure else R.string.connection_insecure,
+                                )
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = contentDesc,
+                                    tint = tint,
+                                    modifier = Modifier.size(19.dp),
+                                )
                             }
-                            val tint = when {
-                                isIncognito -> Color(0xFF8AB4F8)
-                                isSiteProtected -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.error
+                        } else {
+                            Box(
+                                modifier = Modifier.padding(start = 12.dp, end = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = null,
+                                    tint = barMuted,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = stringResource(R.string.privacy_protection_status),
-                                tint = tint,
-                                modifier = Modifier.size(18.dp),
-                            )
                         }
 
                         Box(
@@ -205,7 +220,7 @@ fun BrowserOmnibar(
                                     text = stringResource(
                                         if (isIncognito) R.string.incognito_search_hint else R.string.search_or_type_url,
                                     ),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyLarge,
                                     color = barMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -215,12 +230,13 @@ fun BrowserOmnibar(
                                 value = displayText,
                                 onValueChange = onInputChanged,
                                 singleLine = true,
-                                textStyle = TextStyle(
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
                                     color = barText,
-                                    fontSize = 14.sp,
-                                    fontFamily = MaterialTheme.typography.bodyMedium.fontFamily,
+                                    fontWeight = if (isFocused) FontWeight.Normal else FontWeight.Medium,
                                 ),
-                                cursorBrush = SolidColor(if (isIncognito) Color(0xFF8AB4F8) else MaterialTheme.colorScheme.primary),
+                                cursorBrush = SolidColor(
+                                    if (isIncognito) Color(0xFF93C5FD) else MaterialTheme.colorScheme.primary,
+                                ),
                                 keyboardOptions = KeyboardOptions(
                                     imeAction = ImeAction.Go,
                                     keyboardType = KeyboardType.Uri,
@@ -244,15 +260,15 @@ fun BrowserOmnibar(
 
                         if (showYouTubeBadge) {
                             Surface(
-                                shape = RoundedCornerShape(100.dp),
+                                shape = CameloShapesTokens.Chip,
                                 color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier
-                                    .padding(end = 6.dp)
+                                    .padding(end = 4.dp)
                                     .testTag("ad_blocking_omnibar_badge"),
                             ) {
                                 Text(
                                     text = stringResource(R.string.ad_blocking_on_badge),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
@@ -268,10 +284,10 @@ fun BrowserOmnibar(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.clear_input),
                                     tint = barMuted,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
-                        } else {
+                        } else if (isRealWebsite) {
                             IconButton(
                                 onClick = onReloadOrStop,
                                 modifier = Modifier.testTag("omnibar_reload_button"),
@@ -282,7 +298,7 @@ fun BrowserOmnibar(
                                         if (activeTab?.isLoading == true) R.string.stop_loading else R.string.reload_page,
                                     ),
                                     tint = barMuted,
-                                    modifier = Modifier.size(19.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -297,24 +313,124 @@ fun BrowserOmnibar(
                         imageVector = Icons.Outlined.MoreVert,
                         contentDescription = stringResource(R.string.browser_menu),
                         tint = barText,
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
 
-            if (activeTab?.isLoading == true && !isNewTab) {
+            if (activeTab?.isLoading == true && isRealWebsite) {
                 LinearProgressIndicator(
                     progress = { (activeTab.progress.coerceIn(5, 100)) / 100f },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.5.dp),
+                        .height(3.dp),
                     color = if (isIncognito) IncognitoColors.Accent else MaterialTheme.colorScheme.primary,
-                    trackColor = if (isIncognito) IncognitoColors.CardSurface else MaterialTheme.colorScheme.surfaceContainer,
+                    trackColor = if (isIncognito) IncognitoColors.CardSurface else MaterialTheme.colorScheme.surfaceContainerHigh,
                 )
             } else {
                 HorizontalDivider(
                     color = if (isIncognito) IncognitoColors.Border else MaterialTheme.colorScheme.outlineVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun OfflineErrorOverlay(
+    url: String,
+    isOffline: Boolean,
+    errorMessage: String,
+    onRetry: () -> Unit,
+    onGoHome: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("page_error_overlay"),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isOffline) Icons.Outlined.WifiOff else Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+            }
+            Text(
+                text = stringResource(if (isOffline) R.string.offline_page_title else R.string.page_error_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            Text(
+                text = stringResource(if (isOffline) R.string.offline_page_desc else R.string.page_error_desc),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            if (url.isNotBlank()) {
+                Text(
+                    text = UrlClassifier.extractHost(url) ?: url,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            if (errorMessage.isNotBlank() && !isOffline) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.padding(top = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onGoHome,
+                    shape = CameloShapesTokens.Chip,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("page_error_home_button"),
+                ) {
+                    Text(stringResource(R.string.nav_home))
+                }
+                Button(
+                    onClick = onRetry,
+                    shape = CameloShapesTokens.Chip,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("page_error_retry_button"),
+                ) {
+                    Text(stringResource(R.string.retry_action))
+                }
             }
         }
     }
@@ -346,16 +462,17 @@ fun OmnibarSuggestionsList(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 56.dp)
                         .clickable { onSuggestionClick(item) }
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -367,7 +484,7 @@ fun OmnibarSuggestionsList(
                         )
                         Text(
                             text = subtitleText,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -391,6 +508,7 @@ fun FindInPageBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val eastern = CameloTheme.useEasternArabicDigits
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
@@ -407,18 +525,18 @@ fun FindInPageBar(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .weight(1f)
-                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(100.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer, CameloShapesTokens.SearchBar)
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .testTag("find_in_page_input"),
                     decorationBox = { inner ->
                         if (query.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.find_in_page_hint),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -426,8 +544,12 @@ fun FindInPageBar(
                     },
                 )
                 Text(
-                    text = if (totalMatches > 0) "${activeMatch + 1}/$totalMatches" else "0/0",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = if (totalMatches > 0) {
+                        "${formatNumber(activeMatch + 1, eastern)}/${formatNumber(totalMatches, eastern)}"
+                    } else {
+                        "${formatNumber(0, eastern)}/${formatNumber(0, eastern)}"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
@@ -458,10 +580,10 @@ fun CameloPlayerPromptBanner(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("camelo_player_offer_banner"),
-        shape = MaterialTheme.shapes.large,
+        shape = CameloShapesTokens.Card,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 6.dp,
+        shadowElevation = if (CameloTheme.isLowEndDevice) 0.dp else 6.dp,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -485,7 +607,7 @@ fun CameloPlayerPromptBanner(
                     )
                     Text(
                         text = stringResource(R.string.watch_in_camelo_player_desc),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -496,17 +618,23 @@ fun CameloPlayerPromptBanner(
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.testTag("camelo_player_watch_youtube_button"),
+                    shape = CameloShapesTokens.Chip,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("camelo_player_watch_youtube_button"),
                 ) {
                     Text(stringResource(R.string.watch_on_youtube))
                 }
                 Button(
                     onClick = onWatchInCameloPlayer,
+                    shape = CameloShapesTokens.Chip,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
-                    modifier = Modifier.testTag("camelo_player_open_button"),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("camelo_player_open_button"),
                 ) {
                     Text(stringResource(R.string.turn_on_camelo_player))
                 }
@@ -527,10 +655,10 @@ fun SegmentSkipFloatingPill(
         modifier = modifier
             .padding(16.dp)
             .testTag("segment_skip_pill"),
-        shape = RoundedCornerShape(100.dp),
+        shape = CameloShapesTokens.SearchBar,
         color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 6.dp,
+        shadowElevation = if (CameloTheme.isLowEndDevice) 0.dp else 6.dp,
     ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -552,7 +680,7 @@ fun SegmentSkipFloatingPill(
                     )
                     Button(
                         onClick = { onSkip(prompt.segmentEndSec) },
-                        shape = RoundedCornerShape(100.dp),
+                        shape = CameloShapesTokens.Chip,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -575,7 +703,7 @@ fun SegmentSkipFloatingPill(
                     )
                     Button(
                         onClick = { onUndo(prompt.segmentStartSec) },
-                        shape = RoundedCornerShape(100.dp),
+                        shape = CameloShapesTokens.Chip,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -622,7 +750,7 @@ fun FireClearingOverlay(
                     modifier = Modifier
                         .size(88.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.14f)),
+                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -634,7 +762,7 @@ fun FireClearingOverlay(
                 }
                 Text(
                     text = stringResource(R.string.burning_tabs_data),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             }

@@ -3,6 +3,7 @@ package com.camelo.browser.data.downloads
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
+import android.net.TrafficStats
 import android.net.Uri
 import android.os.Environment
 import android.webkit.CookieManager
@@ -21,6 +22,8 @@ import kotlinx.coroutines.launch
 class DownloadController(
     private val context: Context,
     private val repository: CameloRepository,
+    private val onDownloadCompleted: (suspend (DownloadEntity) -> Unit)? = null,
+    private val onDownloadBytesDelta: ((Long) -> Unit)? = null,
 ) {
     private val downloadManager: DownloadManager? =
         context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
@@ -90,52 +93,64 @@ class DownloadController(
     private suspend fun syncSingleDownload(item: DownloadEntity) {
         val manager = downloadManager ?: return
         if (item.systemDownloadId <= 0L) return
-        val query = DownloadManager.Query().setFilterById(item.systemDownloadId)
-        manager.query(query)?.use { cursor ->
-            if (!cursor.moveToFirst()) {
-                repository.updateDownload(item.copy(status = DownloadStatus.FAILED))
-                return
-            }
-            val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-            val downloadedIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-            val totalIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-            val uriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+        TrafficStats.setThreadStatsTag(TRAFFIC_STATS_TAG_DOWNLOAD)
+        try {
+            val query = DownloadManager.Query().setFilterById(item.systemDownloadId)
+            manager.query(query)?.use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    repository.updateDownload(item.copy(status = DownloadStatus.FAILED))
+                    return
+                }
+                val statusIdx = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                val downloadedIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                val totalIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                val uriIdx = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
 
-            val dmStatus = if (statusIdx >= 0) cursor.getInt(statusIdx) else DownloadManager.STATUS_FAILED
-            val bytesSoFar = if (downloadedIdx >= 0) cursor.getLong(downloadedIdx).coerceAtLeast(0L) else item.bytesDownloaded
-            val totalBytes = if (totalIdx >= 0) cursor.getLong(totalIdx).coerceAtLeast(0L) else item.totalBytes
-            val rawUri = if (uriIdx >= 0) cursor.getString(uriIdx) else item.localUri
+                val dmStatus = if (statusIdx >= 0) cursor.getInt(statusIdx) else DownloadManager.STATUS_FAILED
+                val bytesSoFar = if (downloadedIdx >= 0) cursor.getLong(downloadedIdx).coerceAtLeast(0L) else item.bytesDownloaded
+                val totalBytes = if (totalIdx >= 0) cursor.getLong(totalIdx).coerceAtLeast(0L) else item.totalBytes
+                val rawUri = if (uriIdx >= 0) cursor.getString(uriIdx) else item.localUri
 
-            val mappedStatus = when (dmStatus) {
-                DownloadManager.STATUS_SUCCESSFUL -> DownloadStatus.COMPLETED
-                DownloadManager.STATUS_PAUSED -> DownloadStatus.PAUSED
-                DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> DownloadStatus.DOWNLOADING
-                else -> DownloadStatus.FAILED
-            }
+                val byteDelta = (bytesSoFar - item.bytesDownloaded).coerceAtLeast(0L)
+                if (byteDelta > 0L) {
+                    runCatching { onDownloadBytesDelta?.invoke(byteDelta) }
+                }
 
-            val resolvedContentUri = if (mappedStatus == DownloadStatus.COMPLETED) {
-                runCatching {
-                    manager.getUriForDownloadedFile(item.systemDownloadId)?.toString()
-                }.getOrNull() ?: rawUri
-            } else {
-                rawUri
-            }
+                val mappedStatus = when (dmStatus) {
+                    DownloadManager.STATUS_SUCCESSFUL -> DownloadStatus.COMPLETED
+                    DownloadManager.STATUS_PAUSED -> DownloadStatus.PAUSED
+                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING -> DownloadStatus.DOWNLOADING
+                    else -> DownloadStatus.FAILED
+                }
 
-            if (
-                mappedStatus != item.status ||
-                bytesSoFar != item.bytesDownloaded ||
-                totalBytes != item.totalBytes ||
-                resolvedContentUri != item.localUri
-            ) {
-                repository.updateDownload(
-                    item.copy(
+                val resolvedContentUri = if (mappedStatus == DownloadStatus.COMPLETED) {
+                    runCatching {
+                        manager.getUriForDownloadedFile(item.systemDownloadId)?.toString()
+                    }.getOrNull() ?: rawUri
+                } else {
+                    rawUri
+                }
+
+                if (
+                    mappedStatus != item.status ||
+                    bytesSoFar != item.bytesDownloaded ||
+                    totalBytes != item.totalBytes ||
+                    resolvedContentUri != item.localUri
+                ) {
+                    val updated = item.copy(
                         status = mappedStatus,
                         bytesDownloaded = bytesSoFar,
                         totalBytes = totalBytes,
                         localUri = resolvedContentUri,
-                    ),
-                )
+                    )
+                    repository.updateDownload(updated)
+                    if (mappedStatus == DownloadStatus.COMPLETED && item.status != DownloadStatus.COMPLETED) {
+                        runCatching { onDownloadCompleted?.invoke(updated) }
+                    }
+                }
             }
+        } finally {
+            TrafficStats.clearThreadStatsTag()
         }
     }
 
@@ -207,5 +222,9 @@ class DownloadController(
                 ?.let { return it }
         }
         return download.localUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+    }
+
+    companion object {
+        const val TRAFFIC_STATS_TAG_DOWNLOAD = 0xCA4E10
     }
 }

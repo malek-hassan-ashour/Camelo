@@ -3,16 +3,30 @@ package com.camelo.browser.ui.browser
 import android.content.Intent
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,14 +38,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.camelo.browser.R
 import com.camelo.browser.data.preferences.OmnibarPosition
+import com.camelo.browser.datausage.LiveMeterState
 import com.camelo.browser.translation.TranslationBar
 import com.camelo.browser.translation.TranslationBarState
 import com.camelo.browser.ui.components.CameloBottomNavBar
-import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.components.CameloBrowsingBottomBar
+import com.camelo.browser.ui.datausage.LiveDataMeterPill
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
 
 @Composable
@@ -54,10 +75,16 @@ fun BrowserScreen(
     onSwapTranslationLanguages: () -> Unit = {},
     onRestoreOriginalPage: () -> Unit = {},
     onDismissTranslationBar: () -> Unit = {},
+    onOpenGallery: () -> Unit = {},
+    onOpenDataUsage: () -> Unit = {},
+    liveMeterState: LiveMeterState = LiveMeterState(),
+    showLiveMeter: Boolean = false,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val chromeBarsVisible by viewModel.chromeBarsVisible.collectAsStateWithLifecycle()
+    val reduceMotion = CameloTheme.reduceMotion
 
     var showMenuSheet by remember { mutableStateOf(false) }
     var showFireSheet by remember { mutableStateOf(false) }
@@ -71,6 +98,13 @@ fun BrowserScreen(
     val isFireproof = activeHost.isNotBlank() && activeHost in uiState.fireproofDomains
     val isBookmarked = activeTab != null && !activeTab.isNewTabPage &&
         uiState.bookmarks.any { it.url == activeTab.url }
+
+    val showChromeBars = chromeBarsVisible || isNewTab || uiState.isOmnibarFocused || uiState.isFindInPageVisible ||
+        activeTab?.loadErrorMessage != null
+
+    LaunchedEffect(activeTab?.id, isNewTab) {
+        viewModel.setChromeBarsVisible(true)
+    }
 
     LaunchedEffect(uiState.snackbarMessage) {
         val msg = uiState.snackbarMessage ?: return@LaunchedEffect
@@ -123,6 +157,11 @@ fun BrowserScreen(
         CameloTheme.gradients.canvasBrush
     }
 
+    val topEnter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(220)) + slideInVertically(tween(240)) { -it }
+    val topExit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(180)) + slideOutVertically(tween(200)) { -it }
+    val bottomEnter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(220)) + slideInVertically(tween(240)) { it }
+    val bottomExit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(180)) + slideOutVertically(tween(200)) { it }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -134,56 +173,77 @@ fun BrowserScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 if (!isInPictureInPictureMode) {
-                    if (isNewTab) {
-                        CameloBrandTopBar(
-                            isProtected = isSiteProtected,
-                            onLockClick = onOpenPrivacyCenter,
-                            onRefreshClick = { },
-                            onMenuClick = { showMenuSheet = true },
-                            isIncognito = isIncognitoActive,
-                        )
-                    } else if (uiState.settings.omnibarPosition == OmnibarPosition.TOP) {
-                        browsingBar(true)
-                    } else {
-                        CameloBrandTopBar(
-                            isProtected = isSiteProtected,
-                            onLockClick = { showPrivacySheet = true },
-                            onRefreshClick = viewModel::reloadOrStop,
-                            onMenuClick = { showMenuSheet = true },
-                            isIncognito = isIncognitoActive,
-                        )
+                    if (isNewTab && isIncognitoActive) {
+                        // Incognito indicator strip (no lock icon, no duplicate wordmark)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(IncognitoColors.BarSurface)
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Surface(
+                                shape = CameloShapesTokens.Chip,
+                                color = IncognitoColors.AccentContainer,
+                                modifier = Modifier.testTag("topbar_incognito_pill"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.incognito_mode_label),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = IncognitoColors.Accent,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    } else if (!isNewTab && uiState.settings.omnibarPosition == OmnibarPosition.TOP) {
+                        AnimatedVisibility(
+                            visible = showChromeBars,
+                            enter = topEnter,
+                            exit = topExit,
+                        ) {
+                            browsingBar(true)
+                        }
                     }
+                    // On normal Home screen: NO top bar (fixes duplicate branding & misleading lock icon)
                 }
             },
             bottomBar = {
                 if (!isInPictureInPictureMode) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        if (!isNewTab && uiState.settings.omnibarPosition == OmnibarPosition.BOTTOM) {
-                            browsingBar(false)
-                        }
-                        if (isNewTab) {
-                            CameloBottomNavBar(
-                                selectedTab = PrimaryTab.HOME,
-                                tabCount = uiState.tabs.size,
-                                isIncognito = isIncognitoActive,
-                                onSelectHome = {},
-                                onSelectTabs = onOpenTabSwitcher,
-                                onSelectBookmarks = onOpenBookmarks,
-                                onSelectDownloads = onOpenDownloads,
-                                onOpenMenu = { showMenuSheet = true },
-                            )
-                        } else {
-                            CameloBrowsingBottomBar(
-                                canGoBack = activeTab.canGoBack,
-                                canGoForward = activeTab.canGoForward,
-                                tabCount = uiState.tabs.size,
-                                isIncognito = isIncognitoActive,
-                                onBack = { viewModel.goBack() },
-                                onForward = viewModel::goForward,
-                                onSearch = { viewModel.openNewTab(switchToNew = true, incognito = isIncognitoActive) },
-                                onOpenTabs = onOpenTabSwitcher,
-                                onOpenMenu = { showMenuSheet = true },
-                            )
+                    AnimatedVisibility(
+                        visible = showChromeBars,
+                        enter = bottomEnter,
+                        exit = bottomExit,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (!isNewTab && uiState.settings.omnibarPosition == OmnibarPosition.BOTTOM) {
+                                browsingBar(false)
+                            }
+                            if (isNewTab) {
+                                CameloBottomNavBar(
+                                    selectedTab = PrimaryTab.HOME,
+                                    tabCount = uiState.tabs.size,
+                                    isIncognito = isIncognitoActive,
+                                    onSelectHome = {},
+                                    onSelectTabs = onOpenTabSwitcher,
+                                    onSelectBookmarks = onOpenBookmarks,
+                                    onSelectDownloads = onOpenDownloads,
+                                    onOpenMenu = { showMenuSheet = true },
+                                )
+                            } else {
+                                CameloBrowsingBottomBar(
+                                    canGoBack = activeTab.canGoBack,
+                                    canGoForward = activeTab.canGoForward,
+                                    tabCount = uiState.tabs.size,
+                                    isIncognito = isIncognitoActive,
+                                    onBack = { viewModel.goBack() },
+                                    onForward = viewModel::goForward,
+                                    onSearch = { viewModel.openNewTab(switchToNew = true, incognito = isIncognitoActive) },
+                                    onOpenTabs = onOpenTabSwitcher,
+                                    onOpenMenu = { showMenuSheet = true },
+                                )
+                            }
                         }
                     }
                 }
@@ -206,6 +266,7 @@ fun BrowserScreen(
                 } else if (isNewTab) {
                     NewTabPage(
                         favorites = uiState.favorites,
+                        shortcutOrder = uiState.settings.shortcutOrder,
                         totalTrackersBlocked = uiState.totalTrackersBlocked,
                         encryptedUpgrades = uiState.settings.encryptedUpgradesCount,
                         trackerBlockingEnabled = uiState.settings.trackerBlockingEnabled,
@@ -215,17 +276,23 @@ fun BrowserScreen(
                         isOmnibarFocused = uiState.isOmnibarFocused,
                         newsFeed = uiState.newsFeed,
                         smartNewsMode = uiState.settings.smartNewsMode,
+                        showNewsSection = uiState.settings.showNewsOnHome,
+                        isNewsCollapsed = uiState.settings.newsCollapsed,
                         onOmnibarFocusChanged = viewModel::onOmnibarFocusChanged,
                         onOmnibarInputChanged = viewModel::onOmnibarInputChanged,
                         onOmnibarSubmit = { viewModel.submitOmnibar() },
                         onFavoriteClick = { url -> viewModel.navigateActiveTab(url) },
                         onAddShortcut = { title, url -> viewModel.saveBookmark(title, url, true) },
+                        onEditShortcut = viewModel::updateShortcut,
                         onRemoveShortcut = viewModel::deleteBookmark,
+                        onReorderShortcut = viewModel::reorderShortcut,
                         onOpenPrivacyCenter = onOpenPrivacyCenter,
                         onOpenCameloPlayerSettings = onOpenCameloPlayerSettings,
                         onToggleSmartNewsMode = viewModel::setSmartNewsMode,
+                        onToggleNewsCollapsed = { viewModel.setNewsCollapsed(!uiState.settings.newsCollapsed) },
                         onRefreshNews = { viewModel.refreshNewsFeed() },
                         onOpenNewsArticle = { url -> viewModel.navigateActiveTab(url) },
+                        onScrollBarsVisibilityChanged = viewModel::setChromeBarsVisible,
                     )
                 } else {
                     ActiveWebViewHost(
@@ -235,6 +302,16 @@ fun BrowserScreen(
                         registry = viewModel.webViewRegistry,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    val loadErr = activeTab.loadErrorMessage
+                    if (loadErr != null) {
+                        OfflineErrorOverlay(
+                            url = activeTab.url,
+                            isOffline = activeTab.isOfflineError,
+                            errorMessage = loadErr,
+                            onRetry = viewModel::retryActiveTab,
+                            onGoHome = { viewModel.openNewTab(switchToNew = true, incognito = activeTab.isIncognito) },
+                        )
+                    }
                 }
 
                 if (uiState.isOmnibarFocused && uiState.suggestions.isNotEmpty()) {
@@ -266,6 +343,25 @@ fun BrowserScreen(
                         onUndo = viewModel::undoSegmentSkip,
                         onDismiss = viewModel::dismissSegmentPrompt,
                         modifier = Modifier.align(Alignment.BottomEnd),
+                    )
+                }
+
+                if (showLiveMeter &&
+                    !isInPictureInPictureMode &&
+                    !uiState.isOmnibarFocused &&
+                    showChromeBars
+                ) {
+                    val needsStatusInset = isNewTab && !isIncognitoActive
+                    LiveDataMeterPill(
+                        liveMeter = liveMeterState,
+                        onClick = onOpenDataUsage,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .then(
+                                if (needsStatusInset) Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                                else Modifier,
+                            )
+                            .padding(top = 8.dp, end = 12.dp),
                     )
                 }
 
@@ -332,6 +428,8 @@ fun BrowserScreen(
             onOpenReaderMode = onOpenReaderMode,
             onEnterPip = onEnterPip,
             onTranslatePage = onTranslatePage,
+            onOpenGallery = onOpenGallery,
+            onOpenDataUsage = onOpenDataUsage,
         )
     }
 

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -62,7 +63,9 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -161,6 +164,10 @@ fun SettingsScreen(
     onClearTranslationCache: () -> Unit = {},
     onResetTranslationConsent: () -> Unit = {},
     onClearLanguagePacks: () -> Unit = {},
+    onOpenGallery: () -> Unit = {},
+    onOpenGalleryDataManagement: () -> Unit = {},
+    onSetShowNewsOnHome: (Boolean) -> Unit = {},
+    onSetUseEasternArabicDigits: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentLayoutDirection = LocalLayoutDirection.current
@@ -231,6 +238,7 @@ fun SettingsScreen(
                 onLockClick = onOpenPrivacyCenter,
                 onRefreshClick = {},
                 onMenuClick = onOpenMenu,
+                title = stringResource(R.string.settings_title),
             )
         },
         bottomBar = {
@@ -380,6 +388,15 @@ fun SettingsScreen(
                     )
                     GroupDivider()
                     SettingsToggleRow(
+                        icon = Icons.Outlined.Newspaper,
+                        title = stringResource(R.string.settings_show_news_title),
+                        subtitle = stringResource(R.string.settings_show_news_subtitle),
+                        checked = settings.showNewsOnHome,
+                        onCheckedChange = onSetShowNewsOnHome,
+                        testTag = "settings_show_news_switch",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
                         icon = Icons.Outlined.AutoAwesome,
                         title = stringResource(R.string.settings_smart_news_title),
                         subtitle = stringResource(R.string.settings_smart_news_subtitle),
@@ -432,6 +449,17 @@ fun SettingsScreen(
                             )
                         },
                         testTag = "settings_rtl_toggle_switch",
+                    )
+                    GroupDivider()
+                    SettingsToggleRow(
+                        icon = Icons.Outlined.FormatSize,
+                        title = stringResource(R.string.eastern_digits_title),
+                        subtitle = stringResource(
+                            if (settings.useEasternArabicDigits) R.string.eastern_digits_on else R.string.eastern_digits_off,
+                        ),
+                        checked = settings.useEasternArabicDigits,
+                        onCheckedChange = onSetUseEasternArabicDigits,
+                        testTag = "settings_eastern_digits_switch",
                     )
                 }
 
@@ -503,6 +531,22 @@ fun SettingsScreen(
                         },
                         onClick = onOpenCameloPlayer,
                         testTag = "settings_camelo_player",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.VideoLibrary,
+                        title = stringResource(R.string.gallery_title),
+                        subtitle = stringResource(R.string.gallery_empty_subtitle),
+                        onClick = onOpenGallery,
+                        testTag = "settings_gallery",
+                    )
+                    GroupDivider()
+                    SettingsNavRow(
+                        icon = Icons.Outlined.FolderOpen,
+                        title = stringResource(R.string.gallery_data_mgmt_title),
+                        subtitle = stringResource(R.string.gallery_data_mgmt_settings_subtitle),
+                        onClick = onOpenGalleryDataManagement,
+                        testTag = "settings_gallery_data_mgmt",
                     )
                 }
 

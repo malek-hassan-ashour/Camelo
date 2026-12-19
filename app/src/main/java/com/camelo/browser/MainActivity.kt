@@ -34,6 +34,12 @@ import com.camelo.browser.ui.browser.BrowserMenuSheet
 import com.camelo.browser.ui.browser.BrowserScreen
 import com.camelo.browser.ui.browser.BrowserViewModel
 import com.camelo.browser.ui.browser.FireConfirmationSheet
+import com.camelo.browser.gallery.GalleryViewModel
+import com.camelo.browser.ui.gallery.GalleryDataManagementScreen
+import com.camelo.browser.ui.gallery.GalleryMovieDetailScreen
+import com.camelo.browser.ui.gallery.GalleryPlayerScreen
+import com.camelo.browser.ui.gallery.GalleryScreen
+import com.camelo.browser.ui.gallery.GallerySeriesDetailScreen
 import com.camelo.browser.ui.library.BookmarksAndHistoryScreen
 import com.camelo.browser.ui.library.DownloadsScreen
 import com.camelo.browser.ui.navigation.AdBlockingSettingsRoute
@@ -43,11 +49,22 @@ import com.camelo.browser.ui.navigation.BrowserRoute
 import com.camelo.browser.ui.navigation.DownloadsRoute
 import com.camelo.browser.ui.navigation.CameloPlayerSettingsRoute
 import com.camelo.browser.ui.navigation.FireproofSitesRoute
+import com.camelo.browser.ui.navigation.GalleryDataManagementRoute
+import com.camelo.browser.ui.navigation.GalleryMovieDetailRoute
+import com.camelo.browser.ui.navigation.GalleryPlayerRoute
+import com.camelo.browser.ui.navigation.GalleryRoute
+import com.camelo.browser.ui.navigation.GallerySeriesDetailRoute
+import com.camelo.browser.datausage.DataUsageNotifier
+import com.camelo.browser.datausage.DataUsageSampler
+import com.camelo.browser.datausage.DataUsageViewModel
+import com.camelo.browser.ui.datausage.DataUsageScreen
+import com.camelo.browser.ui.navigation.DataUsageRoute
 import com.camelo.browser.ui.navigation.PasswordVaultRoute
 import com.camelo.browser.ui.navigation.PrivacyCenterRoute
 import com.camelo.browser.ui.navigation.ReaderModeRoute
 import com.camelo.browser.ui.navigation.SettingsRoute
 import com.camelo.browser.ui.navigation.TabSwitcherRoute
+import androidx.navigation.toRoute
 import com.camelo.browser.ui.reader.ReaderModeScreen
 import com.camelo.browser.ui.settings.AdBlockingSettingsScreen
 import com.camelo.browser.ui.settings.AppearanceScreen
@@ -63,7 +80,23 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private val viewModel: BrowserViewModel by viewModels()
+    private val galleryViewModel: GalleryViewModel by viewModels()
+    private val dataUsageViewModel: DataUsageViewModel by viewModels()
     private var isInPipMode by mutableStateOf(false)
+    private var pendingOpenDataUsage by mutableStateOf(false)
+
+    private val dataUsageSampler by lazy {
+        DataUsageSampler(
+            context = applicationContext,
+            activeHostProvider = {
+                val tab = viewModel.uiState.value.activeTab
+                if (tab == null || tab.isNewTabPage) null else tab.displayHost
+            },
+            isIncognitoActiveProvider = {
+                viewModel.uiState.value.activeTab?.isIncognito == true
+            },
+        )
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -79,6 +112,8 @@ class MainActivity : ComponentActivity() {
             val vaultCredentials by viewModel.vaultCredentials.collectAsStateWithLifecycle()
             val vaultError by viewModel.vaultError.collectAsStateWithLifecycle()
             val translationState by viewModel.translationState.collectAsStateWithLifecycle()
+            val dataUsageSettings by dataUsageViewModel.settings.collectAsStateWithLifecycle()
+            val liveMeterState by dataUsageViewModel.liveMeter.collectAsStateWithLifecycle()
             val navController = rememberNavController()
             val baseContext = LocalContext.current
 
@@ -112,6 +147,13 @@ class MainActivity : ComponentActivity() {
                 navController.popBackStack(BrowserRoute, inclusive = false)
             }
 
+            androidx.compose.runtime.LaunchedEffect(pendingOpenDataUsage) {
+                if (pendingOpenDataUsage) {
+                    pendingOpenDataUsage = false
+                    navigateSingleTop(DataUsageRoute)
+                }
+            }
+
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
                 LocalLayoutDirection provides resolvedDirection,
@@ -119,6 +161,7 @@ class MainActivity : ComponentActivity() {
                 CameloTheme(
                     themeMode = uiState.settings.themeMode,
                     fontScaleMultiplier = uiState.settings.fontSizePercent / 100f,
+                    useEasternArabicDigits = uiState.settings.useEasternArabicDigits,
                 ) {
                     NavHost(
                         navController = navController,
@@ -172,6 +215,10 @@ class MainActivity : ComponentActivity() {
                                 onSwapTranslationLanguages = viewModel::swapTranslationLanguages,
                                 onRestoreOriginalPage = viewModel::restoreOriginalActiveTab,
                                 onDismissTranslationBar = viewModel::dismissTranslationBar,
+                                onOpenGallery = { navigateSingleTop(GalleryRoute) },
+                                onOpenDataUsage = { navigateSingleTop(DataUsageRoute) },
+                                liveMeterState = liveMeterState,
+                                showLiveMeter = dataUsageSettings.liveMeterEnabled,
                             )
                         }
 
@@ -234,6 +281,8 @@ class MainActivity : ComponentActivity() {
                                     navigateSingleTop(BookmarksRoute)
                                 },
                                 onOpenMenu = { showGlobalMenu = true },
+                                onOpenGallery = { navigateSingleTop(GalleryRoute) },
+                                onAddToGallery = { galleryViewModel.addDownloadToGallery(it) },
                             )
                         }
 
@@ -322,6 +371,10 @@ class MainActivity : ComponentActivity() {
                                 onClearTranslationCache = viewModel::clearTranslationCache,
                                 onResetTranslationConsent = viewModel::resetTranslationConsent,
                                 onClearLanguagePacks = viewModel::clearDownloadedTranslationPacks,
+                                onOpenGallery = { navigateSingleTop(GalleryRoute) },
+                                onOpenGalleryDataManagement = { navigateSingleTop(GalleryDataManagementRoute) },
+                                onSetShowNewsOnHome = viewModel::setShowNewsOnHome,
+                                onSetUseEasternArabicDigits = viewModel::setUseEasternArabicDigits,
                             )
                         }
 
@@ -379,6 +432,66 @@ class MainActivity : ComponentActivity() {
                                 onSaveCredential = viewModel::saveVaultCredential,
                                 onDeleteCredential = viewModel::deleteVaultCredential,
                                 onClearAll = viewModel::clearVault,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<GalleryRoute> {
+                            GalleryScreen(
+                                viewModel = galleryViewModel,
+                                onOpenPlayer = { mediaId -> navigateSingleTop(GalleryPlayerRoute(mediaId)) },
+                                onOpenSeriesDetail = { seriesId -> navigateSingleTop(GallerySeriesDetailRoute(seriesId)) },
+                                onOpenMovieDetail = { mediaId -> navigateSingleTop(GalleryMovieDetailRoute(mediaId)) },
+                                onOpenDataManagement = { navigateSingleTop(GalleryDataManagementRoute) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<GallerySeriesDetailRoute> { backStackEntry ->
+                            val route = backStackEntry.toRoute<GallerySeriesDetailRoute>()
+                            GallerySeriesDetailScreen(
+                                seriesId = route.seriesId,
+                                viewModel = galleryViewModel,
+                                onPlayEpisode = { mediaId -> navigateSingleTop(GalleryPlayerRoute(mediaId)) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<GalleryMovieDetailRoute> { backStackEntry ->
+                            val route = backStackEntry.toRoute<GalleryMovieDetailRoute>()
+                            GalleryMovieDetailScreen(
+                                mediaId = route.mediaId,
+                                viewModel = galleryViewModel,
+                                onPlay = { id -> navigateSingleTop(GalleryPlayerRoute(id)) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<GalleryPlayerRoute> { backStackEntry ->
+                            val route = backStackEntry.toRoute<GalleryPlayerRoute>()
+                            GalleryPlayerScreen(
+                                initialMediaId = route.mediaId,
+                                viewModel = galleryViewModel,
+                                autoPlayNext = uiState.settings.galleryAutoPlayNext,
+                                onEnterPip = ::enterBrowserPictureInPicture,
+                                isInPictureInPictureMode = isInPipMode,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<GalleryDataManagementRoute> {
+                            GalleryDataManagementScreen(
+                                viewModel = galleryViewModel,
+                                autoAddDownloads = uiState.settings.galleryAutoAddDownloads,
+                                autoPlayNext = uiState.settings.galleryAutoPlayNext,
+                                onOpenGallery = { navigateSingleTop(GalleryRoute) },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+
+                        composable<DataUsageRoute> {
+                            DataUsageScreen(
+                                viewModel = dataUsageViewModel,
                                 onBack = { navController.popBackStack() },
                             )
                         }
@@ -451,6 +564,8 @@ class MainActivity : ComponentActivity() {
                                 navigateHome()
                                 viewModel.translateActiveTab()
                             },
+                            onOpenGallery = { navigateSingleTop(GalleryRoute) },
+                            onOpenDataUsage = { navigateSingleTop(DataUsageRoute) },
                         )
                     }
 
@@ -472,6 +587,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        dataUsageViewModel.repository.startForegroundTracking(
+            sampler = dataUsageSampler,
+            useEasternArabicDigitsProvider = { viewModel.uiState.value.settings.useEasternArabicDigits },
+        )
+    }
+
+    override fun onPause() {
+        dataUsageViewModel.repository.pauseForegroundTracking(
+            sampler = dataUsageSampler,
+            useEasternArabicDigits = viewModel.uiState.value.settings.useEasternArabicDigits,
+        )
+        super.onPause()
     }
 
     override fun onStop() {
@@ -510,6 +641,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(DataUsageNotifier.EXTRA_OPEN_DATA_USAGE, false) == true) {
+            pendingOpenDataUsage = true
+        }
         if (intent?.action == Intent.ACTION_VIEW) {
             val url = intent.dataString ?: return
             viewModel.navigateActiveTab(url, inNewTab = true)

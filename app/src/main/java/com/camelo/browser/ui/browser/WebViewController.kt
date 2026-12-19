@@ -9,6 +9,7 @@ import android.webkit.JavascriptInterface
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -43,6 +44,8 @@ interface WebViewEventListener {
         mimeType: String?,
         isIncognito: Boolean,
     )
+    fun onPageError(tabId: String, url: String, description: String, isOffline: Boolean) {}
+    fun onScrollDelta(tabId: String, deltaY: Int) {}
 }
 
 data class PrivacyRuntimeSnapshot(
@@ -261,6 +264,13 @@ class WebViewRegistry(
                 listener.onFindMatchesUpdated(tabId, activeMatchOrdinal, numberOfMatches)
             }
 
+            setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                val delta = scrollY - oldScrollY
+                if (delta != 0) {
+                    listener.onScrollDelta(tabId, delta)
+                }
+            }
+
             addJavascriptInterface(
                 object {
                     @JavascriptInterface
@@ -334,6 +344,24 @@ class WebViewRegistry(
                         canGoBack = view?.canGoBack() == true,
                         canGoForward = view?.canGoForward() == true,
                     )
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: WebResourceError?,
+                ) {
+                    if (request?.isForMainFrame != true) return
+                    val failedUrl = request.url?.toString().orEmpty()
+                    val code = error?.errorCode ?: -1
+                    val description = error?.description?.toString().orEmpty()
+                    val isOffline = code == ERROR_HOST_LOOKUP ||
+                        code == ERROR_CONNECT ||
+                        code == ERROR_TIMEOUT ||
+                        code == ERROR_IO ||
+                        description.contains("INTERNET_DISCONNECTED", ignoreCase = true) ||
+                        description.contains("NAME_NOT_RESOLVED", ignoreCase = true)
+                    listener.onPageError(tabId, failedUrl, description, isOffline)
                 }
 
                 override fun shouldInterceptRequest(

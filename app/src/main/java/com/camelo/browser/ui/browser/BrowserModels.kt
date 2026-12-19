@@ -19,6 +19,8 @@ data class BrowserTab(
     val cameloPlayerVideoId: String? = null,
     val trackersBlockedOnPage: List<TrackerMatch> = emptyList(),
     val adClickExemptionDomain: String? = null,
+    val loadErrorMessage: String? = null,
+    val isOfflineError: Boolean = false,
 ) {
     val displayHost: String
         get() = UrlClassifier.extractHost(url) ?: url

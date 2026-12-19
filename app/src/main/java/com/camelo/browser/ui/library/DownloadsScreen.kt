@@ -34,6 +34,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -64,9 +67,11 @@ import androidx.compose.ui.unit.dp
 import com.camelo.browser.R
 import com.camelo.browser.data.local.DownloadEntity
 import com.camelo.browser.data.local.DownloadStatus
+import com.camelo.browser.gallery.MediaFilenameParser
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
 import java.text.DateFormat
 import java.util.Date
@@ -93,6 +98,8 @@ fun DownloadsScreen(
     onNavigateTabs: () -> Unit,
     onNavigateBookmarks: () -> Unit,
     onOpenMenu: () -> Unit,
+    onOpenGallery: () -> Unit = {},
+    onAddToGallery: (DownloadEntity) -> Unit = {},
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(DownloadFilter.ALL) }
@@ -138,6 +145,7 @@ fun DownloadsScreen(
                 onLockClick = onOpenPrivacyCenter,
                 onRefreshClick = {},
                 onMenuClick = onOpenMenu,
+                title = stringResource(R.string.downloads_title),
             )
         },
         bottomBar = {
@@ -160,22 +168,38 @@ fun DownloadsScreen(
         ) {
             Spacer(modifier = Modifier.height(14.dp))
 
-            Text(
-                text = stringResource(R.string.downloads_title),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.downloads_title),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                IconButton(
+                    onClick = onOpenGallery,
+                    modifier = Modifier.testTag("downloads_open_gallery_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.VideoLibrary,
+                        contentDescription = stringResource(R.string.gallery_title),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
             // Search bar (PDF Page 5)
             Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = CameloShapesTokens.SearchBar,
+                color = CameloTheme.cardColor(),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = 50.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -286,10 +310,24 @@ fun DownloadsScreen(
                         )
                         Text(
                             text = stringResource(R.string.no_downloads_hint),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            onClick = onNavigateHome,
+                            shape = CameloShapesTokens.Chip,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("downloads_empty_action_button"),
+                        ) {
+                            Text(stringResource(R.string.start_browsing_action))
+                        }
                     }
                 }
             } else {
@@ -331,6 +369,7 @@ fun DownloadsScreen(
                                 onShare = { onShareDownload(item) },
                                 onRetry = { onRetryDownload(item) },
                                 onRemove = { onRemoveDownload(item) },
+                                onAddToGallery = { onAddToGallery(item) },
                             )
                         }
                     }
@@ -348,7 +387,7 @@ private fun DownloadFilterChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(100.dp),
+        shape = CameloShapesTokens.Chip,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.heightIn(min = 48.dp),
@@ -474,9 +513,11 @@ private fun CompletedDownloadCard(
     onShare: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    onAddToGallery: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val isFailed = item.status == DownloadStatus.FAILED
+    val canAddToGallery = !isFailed && MediaFilenameParser.isSupportedMedia(item.fileName, item.mimeType)
 
     Card(
         onClick = { if (!isFailed) onOpen() else onRetry() },
@@ -553,6 +594,16 @@ private fun CompletedDownloadCard(
                             onClick = {
                                 showMenu = false
                                 onOpen()
+                            },
+                        )
+                    }
+                    if (canAddToGallery) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.gallery_add_to_gallery)) },
+                            leadingIcon = { Icon(Icons.Outlined.VideoLibrary, contentDescription = null) },
+                            onClick = {
+                                showMenu = false
+                                onAddToGallery()
                             },
                         )
                     }

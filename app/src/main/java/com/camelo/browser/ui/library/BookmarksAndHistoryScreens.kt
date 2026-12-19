@@ -33,6 +33,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -67,7 +69,9 @@ import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.ui.components.CameloBottomNavBar
 import com.camelo.browser.ui.components.CameloBrandTopBar
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
+import com.camelo.browser.ui.theme.formatNumber
 import java.text.DateFormat
 import java.util.Date
 
@@ -129,6 +133,7 @@ fun BookmarksAndHistoryScreen(
                 onLockClick = onOpenPrivacyCenter,
                 onRefreshClick = {},
                 onMenuClick = onOpenMenu,
+                title = stringResource(if (showHistory) R.string.history_title else R.string.bookmarks_title),
             )
         },
         bottomBar = {
@@ -166,12 +171,12 @@ fun BookmarksAndHistoryScreen(
 
             // Search bar (PDF Page 4)
             Surface(
-                shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = CameloShapesTokens.SearchBar,
+                color = CameloTheme.cardColor(),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = 50.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -260,9 +265,10 @@ fun BookmarksAndHistoryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    val eastern = CameloTheme.useEasternArabicDigits
                     FolderSummaryCard(
                         title = stringResource(R.string.favorites_title),
-                        countText = stringResource(R.string.items_count, favoriteCount),
+                        countText = stringResource(R.string.items_label_count, formatNumber(favoriteCount, eastern)),
                         selected = favoritesOnly,
                         onClick = { favoritesOnly = true },
                         testTag = "folder_favorites_card",
@@ -270,7 +276,7 @@ fun BookmarksAndHistoryScreen(
                     )
                     FolderSummaryCard(
                         title = stringResource(R.string.all_saved_title),
-                        countText = stringResource(R.string.items_count, bookmarks.size),
+                        countText = stringResource(R.string.items_label_count, formatNumber(bookmarks.size, eastern)),
                         selected = !favoritesOnly,
                         onClick = { favoritesOnly = false },
                         testTag = "folder_all_saved_card",
@@ -292,6 +298,9 @@ fun BookmarksAndHistoryScreen(
                     EmptyLibraryState(
                         icon = Icons.Outlined.BookmarkBorder,
                         title = stringResource(if (favoritesOnly) R.string.no_favorites_yet else R.string.no_bookmarks_yet),
+                        actionLabel = stringResource(R.string.add_bookmark),
+                        onAction = { showAddDialog = true },
+                        actionTestTag = "bookmarks_empty_action_button",
                     )
                 } else {
                     LazyColumn(
@@ -343,6 +352,9 @@ fun BookmarksAndHistoryScreen(
                     EmptyLibraryState(
                         icon = Icons.Outlined.History,
                         title = stringResource(R.string.no_browsing_history),
+                        actionLabel = stringResource(R.string.start_browsing_action),
+                        onAction = onNavigateHome,
+                        actionTestTag = "history_empty_action_button",
                     )
                 } else {
                     LazyColumn(
@@ -643,6 +655,9 @@ private fun HistoryCardRow(
 private fun EmptyLibraryState(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    actionTestTag: String? = null,
 ) {
     Box(
         modifier = Modifier
@@ -652,19 +667,34 @@ private fun EmptyLibraryState(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(46.dp),
+                modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
+            if (actionLabel != null && onAction != null) {
+                Button(
+                    onClick = onAction,
+                    shape = CameloShapesTokens.Chip,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier),
+                ) {
+                    Text(actionLabel)
+                }
+            }
         }
     }
 }

@@ -8,97 +8,98 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.camelo.browser.R
 
-val PlusJakartaSansFont = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
+/**
+ * Single Arabic-friendly typeface installed locally as a bundled TTF asset.
+ * Strict 4-size type scale: Title 22sp, Body 16sp, Label 13sp, Caption 12sp.
+ */
+val IbmPlexSansArabicFont = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic, FontWeight.Bold),
 )
 
-val InterFont = FontFamily(
-    Font(R.font.inter, FontWeight.Normal),
-    Font(R.font.inter, FontWeight.Medium),
-    Font(R.font.inter, FontWeight.SemiBold),
-    Font(R.font.inter, FontWeight.Bold),
-)
+// Backwards-compatible aliases pointing to the single font family
+val PlusJakartaSansFont = IbmPlexSansArabicFont
+val InterFont = IbmPlexSansArabicFont
+val JetBrainsMonoFont = IbmPlexSansArabicFont
 
-val JetBrainsMonoFont = FontFamily(
-    Font(R.font.jetbrains_mono, FontWeight.Normal),
-    Font(R.font.jetbrains_mono, FontWeight.Medium),
-)
+private val TitleSize = 22.sp
+private val BodySize = 16.sp
+private val LabelSize = 13.sp
+private val CaptionSize = 12.sp
 
 val CameloTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = PlusJakartaSansFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.3).sp,
+        fontSize = TitleSize,
+        lineHeight = 30.sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = PlusJakartaSansFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = TitleSize,
+        lineHeight = 30.sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = PlusJakartaSansFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 24.sp,
+        fontSize = TitleSize,
+        lineHeight = 30.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = PlusJakartaSansFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
+        fontFamily = IbmPlexSansArabicFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = TitleSize,
+        lineHeight = 30.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontSize = BodySize,
+        lineHeight = 24.sp,
     ),
     titleSmall = TextStyle(
-        fontFamily = InterFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontFamily = IbmPlexSansArabicFont,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = LabelSize,
+        lineHeight = 19.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontSize = BodySize,
+        lineHeight = 24.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
+        fontSize = LabelSize,
         lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = CaptionSize,
+        lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = LabelSize,
+        lineHeight = 18.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = IbmPlexSansArabicFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
+        fontSize = CaptionSize,
         lineHeight = 16.sp,
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontFamily = IbmPlexSansArabicFont,
+        fontWeight = FontWeight.Medium,
+        fontSize = CaptionSize,
+        lineHeight = 16.sp,
     ),
 )

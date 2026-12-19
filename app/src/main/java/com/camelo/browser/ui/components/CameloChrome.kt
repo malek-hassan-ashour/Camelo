@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -12,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +42,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -59,6 +58,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,20 +70,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.camelo.browser.R
 import com.camelo.browser.ui.navigation.PrimaryTab
+import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
+import com.camelo.browser.ui.theme.formatNumber
 
+/**
+ * Clean top header for secondary screens (Tabs, Bookmarks, Downloads, etc.)
+ * without duplicate branding or misleading lock icons.
+ */
 @Composable
 fun CameloBrandTopBar(
     isProtected: Boolean,
@@ -92,19 +98,11 @@ fun CameloBrandTopBar(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     isIncognito: Boolean = false,
+    title: String? = null,
+    showRefresh: Boolean = false,
 ) {
-    val barBgColor = if (isIncognito) Color(0xFF1A1D22) else Color.Transparent
-    val fgColor = if (isIncognito) Color(0xFFF3F5F8) else MaterialTheme.colorScheme.onSurface
-    val dividerColor = if (isIncognito) {
-        Color(0xFF2F3540)
-    } else {
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
-    }
-    val lockTint = when {
-        !isProtected -> MaterialTheme.colorScheme.error
-        isIncognito -> Color(0xFF8AB4F8)
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val fgColor = if (isIncognito) Color(0xFFF1F5F9) else MaterialTheme.colorScheme.onSurface
+    val dividerColor = if (isIncognito) Color(0xFF2F3540) else MaterialTheme.colorScheme.outlineVariant
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -112,7 +110,9 @@ fun CameloBrandTopBar(
     ) {
         Column(
             modifier = if (isIncognito) {
-                Modifier.background(barBgColor)
+                Modifier.background(Color(0xFF1A1D22))
+            } else if (CameloTheme.isLowEndDevice) {
+                Modifier.background(MaterialTheme.colorScheme.surface)
             } else {
                 Modifier.background(CameloTheme.gradients.headerBrush)
             },
@@ -121,43 +121,33 @@ fun CameloBrandTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .heightIn(min = 50.dp),
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .heightIn(min = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_camelo_launcher),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(26.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                    )
                     Text(
-                        text = stringResource(R.string.brand_wordmark),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp,
-                        ),
+                        text = title ?: stringResource(R.string.brand_wordmark),
+                        style = MaterialTheme.typography.titleLarge,
                         color = fgColor,
-                        modifier = Modifier.testTag("camelo_brand_wordmark"),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (isIncognito) {
                         Surface(
-                            shape = RoundedCornerShape(100.dp),
+                            shape = CameloShapesTokens.Chip,
                             color = Color(0xFF223047),
                             modifier = Modifier.testTag("topbar_incognito_pill"),
                         ) {
                             Text(
                                 text = stringResource(R.string.incognito_mode_label),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color(0xFF8AB4F8),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFF93C5FD),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -169,22 +159,24 @@ fun CameloBrandTopBar(
                         modifier = Modifier.testTag("header_privacy_button"),
                     ) {
                         Icon(
-                            imageVector = if (isProtected) Icons.Outlined.Lock else Icons.Rounded.GppMaybe,
+                            imageVector = if (isProtected) Icons.Rounded.VerifiedUser else Icons.Rounded.GppMaybe,
                             contentDescription = stringResource(R.string.privacy_protection_status),
-                            tint = lockTint,
-                            modifier = Modifier.size(21.dp),
+                            tint = if (isProtected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
-                    IconButton(
-                        onClick = onRefreshClick,
-                        modifier = Modifier.testTag("header_refresh_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.reload_page),
-                            tint = fgColor,
-                            modifier = Modifier.size(21.dp),
-                        )
+                    if (showRefresh) {
+                        IconButton(
+                            onClick = onRefreshClick,
+                            modifier = Modifier.testTag("header_refresh_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.reload_page),
+                                tint = fgColor,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                     }
                     IconButton(
                         onClick = onMenuClick,
@@ -194,7 +186,7 @@ fun CameloBrandTopBar(
                             imageVector = Icons.Outlined.MoreVert,
                             contentDescription = stringResource(R.string.browser_menu),
                             tint = fgColor,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -218,99 +210,68 @@ fun CameloBrowsingBottomBar(
     isIncognito: Boolean = false,
 ) {
     val gradients = CameloTheme.gradients
-    val dockShape = RoundedCornerShape(30.dp)
-    val dockBrush = if (isIncognito) {
-        Brush.verticalGradient(listOf(Color(0xEB262B34), Color(0xDB191C22)))
-    } else {
-        gradients.glassDockBrush
-    }
-    val dockBorderBrush = if (isIncognito) {
-        Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x338AB4F8)))
-    } else {
-        gradients.glassDockBorderBrush
-    }
-    val shadowTint = when {
-        isIncognito -> Color(0xAA000000)
-        gradients.isDark -> Color(0x99000000)
-        else -> Color(0x551A6AF0)
-    }
-    val specularHighlight = if (isIncognito || gradients.isDark) {
-        Color.White.copy(alpha = 0.20f)
-    } else {
-        Color.White.copy(alpha = 0.90f)
-    }
+    val isLowEnd = CameloTheme.isLowEndDevice
+    val reduceMotion = CameloTheme.reduceMotion
+    val dockShape = CameloShapesTokens.Dock
 
-    val fg = if (isIncognito) Color(0xFFF3F5F8) else MaterialTheme.colorScheme.onSurface
-    val fgDisabled = if (isIncognito) Color(0xFF6B7280) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.36f)
-    val backColor by animateColorAsState(
-        targetValue = if (canGoBack) fg else fgDisabled,
-        animationSpec = tween(200),
-        label = "nav_back_color",
-    )
-    val forwardColor by animateColorAsState(
-        targetValue = if (canGoForward) fg else fgDisabled,
-        animationSpec = tween(200),
-        label = "nav_forward_color",
-    )
-    val backScale by animateFloatAsState(
-        targetValue = if (canGoBack) 1f else 0.90f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "nav_back_scale",
-    )
-    val forwardScale by animateFloatAsState(
-        targetValue = if (canGoForward) 1f else 0.90f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "nav_forward_scale",
-    )
-    val centerPillColor = if (isIncognito) {
-        Color(0xFF283750)
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val dockBrush = when {
+        isIncognito -> SolidColor(Color(0xFF1B1F27))
+        isLowEnd -> SolidColor(gradients.solidDockFallbackColor)
+        else -> gradients.glassDockBrush
     }
-    val centerPillTint = if (isIncognito) Color(0xFF8AB4F8) else MaterialTheme.colorScheme.primary
+    val dockBorderBrush = when {
+        isIncognito -> SolidColor(Color(0xFF333B49))
+        isLowEnd -> SolidColor(MaterialTheme.colorScheme.outlineVariant)
+        else -> gradients.glassDockBorderBrush
+    }
+    val fg = if (isIncognito) Color(0xFFF1F5F9) else MaterialTheme.colorScheme.onSurface
+    val fgDisabled = if (isIncognito) Color(0xFF64748B) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+
+    val colorAnim = if (reduceMotion) snap() else tween<Color>(200)
+    val scaleAnim = if (reduceMotion) snap() else spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy)
+
+    val backColor by animateColorAsState(if (canGoBack) fg else fgDisabled, colorAnim, label = "nav_back_color")
+    val forwardColor by animateColorAsState(if (canGoForward) fg else fgDisabled, colorAnim, label = "nav_forward_color")
+    val backScale by animateFloatAsState(if (canGoBack) 1f else 0.92f, scaleAnim, label = "nav_back_scale")
+    val forwardScale by animateFloatAsState(if (canGoForward) 1f else 0.92f, scaleAnim, label = "nav_forward_scale")
+
+    val centerPillColor = if (isIncognito) Color(0xFF283750) else MaterialTheme.colorScheme.primaryContainer
+    val centerPillTint = if (isIncognito) Color(0xFF93C5FD) else MaterialTheme.colorScheme.onPrimaryContainer
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 14.dp,
-                    shape = dockShape,
-                    ambientColor = shadowTint,
-                    spotColor = shadowTint,
+                .then(
+                    if (isLowEnd) Modifier
+                    else Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = dockShape,
+                        ambientColor = if (isIncognito || gradients.isDark) Color(0x88000000) else Color(0x381A4FD6),
+                        spotColor = if (isIncognito || gradients.isDark) Color(0x88000000) else Color(0x381A4FD6),
+                    ),
                 ),
             shape = dockShape,
             color = Color.Transparent,
-            border = BorderStroke(1.2.dp, dockBorderBrush),
+            border = BorderStroke(1.dp, dockBorderBrush),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(dockBrush),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth(0.84f)
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, specularHighlight, Color.Transparent),
-                            ),
-                        ),
-                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .heightIn(min = 52.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .heightIn(min = 56.dp),
                     horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -358,12 +319,7 @@ fun CameloBrowsingBottomBar(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(centerPillColor)
-                                .border(
-                                    width = 1.dp,
-                                    color = centerPillTint.copy(alpha = 0.30f),
-                                    shape = CircleShape,
-                                ),
+                                .background(centerPillColor),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -382,7 +338,7 @@ fun CameloBrowsingBottomBar(
                         TabCountSquareBadge(
                             count = tabCount,
                             selected = false,
-                            tintOverride = if (isIncognito) Color(0xFFF3F5F8) else null,
+                            tintOverride = if (isIncognito) Color(0xFFF1F5F9) else null,
                         )
                     }
 
@@ -416,26 +372,20 @@ fun CameloBottomNavBar(
     isIncognito: Boolean = false,
 ) {
     val gradients = CameloTheme.gradients
-    val dockShape = RoundedCornerShape(30.dp)
-    val dockBrush = if (isIncognito) {
-        Brush.verticalGradient(listOf(Color(0xEB262B34), Color(0xDB191C22)))
-    } else {
-        gradients.glassDockBrush
+    val isLowEnd = CameloTheme.isLowEndDevice
+    val reduceMotion = CameloTheme.reduceMotion
+    val layoutDirection = LocalLayoutDirection.current
+    val dockShape = CameloShapesTokens.Dock
+
+    val dockBrush = when {
+        isIncognito -> SolidColor(Color(0xFF1B1F27))
+        isLowEnd -> SolidColor(gradients.solidDockFallbackColor)
+        else -> gradients.glassDockBrush
     }
-    val dockBorderBrush = if (isIncognito) {
-        Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x338AB4F8)))
-    } else {
-        gradients.glassDockBorderBrush
-    }
-    val shadowTint = when {
-        isIncognito -> Color(0xAA000000)
-        gradients.isDark -> Color(0x99000000)
-        else -> Color(0x551A6AF0)
-    }
-    val specularHighlight = if (isIncognito || gradients.isDark) {
-        Color.White.copy(alpha = 0.20f)
-    } else {
-        Color.White.copy(alpha = 0.92f)
+    val dockBorderBrush = when {
+        isIncognito -> SolidColor(Color(0xFF333B49))
+        isLowEnd -> SolidColor(MaterialTheme.colorScheme.outlineVariant)
+        else -> gradients.glassDockBorderBrush
     }
 
     val selectedIndex = when (selectedTab) {
@@ -454,76 +404,55 @@ fun CameloBottomNavBar(
 
     val animatedSlot by animateFloatAsState(
         targetValue = lastActiveSlot.toFloat(),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 240),
         label = "floating_nav_pill_slot",
     )
     val pillAlpha by animateFloatAsState(
         targetValue = if (selectedIndex >= 0) 1f else 0f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 200),
         label = "floating_nav_pill_alpha",
     )
 
-    val pillBrush = when {
-        isIncognito -> Brush.verticalGradient(
-            listOf(Color(0xFF2B3D5C), Color(0xFF1F2D45)),
-        )
-        gradients.isDark -> Brush.verticalGradient(
-            listOf(Color(0x454B8DF8), Color(0x264B8DF8)),
-        )
-        else -> Brush.verticalGradient(
-            listOf(
-                Color(0x421A6AF0),
-                Color(0x261A6AF0),
-            ),
-        )
+    val pillColor = when {
+        isIncognito -> Color(0xFF283A57)
+        gradients.isDark -> Color(0x387AB3FF)
+        else -> MaterialTheme.colorScheme.primaryContainer
     }
-    val pillBorderBrush = when {
-        isIncognito -> Brush.verticalGradient(listOf(Color(0x558AB4F8), Color(0x228AB4F8)))
-        gradients.isDark -> Brush.verticalGradient(listOf(Color(0x554B8DF8), Color(0x204B8DF8)))
-        else -> Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x441A6AF0)))
+    val pillBorderColor = when {
+        isIncognito -> Color(0x6693C5FD)
+        gradients.isDark -> Color(0x557AB3FF)
+        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 14.dp,
-                    shape = dockShape,
-                    ambientColor = shadowTint,
-                    spotColor = shadowTint,
+                .then(
+                    if (isLowEnd) Modifier
+                    else Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = dockShape,
+                        ambientColor = if (isIncognito || gradients.isDark) Color(0x88000000) else Color(0x381A4FD6),
+                        spotColor = if (isIncognito || gradients.isDark) Color(0x88000000) else Color(0x381A4FD6),
+                    ),
                 ),
             shape = dockShape,
             color = Color.Transparent,
-            border = BorderStroke(1.2.dp, dockBorderBrush),
+            border = BorderStroke(1.dp, dockBorderBrush),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(dockBrush),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth(0.84f)
-                        .height(1.dp)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, specularHighlight, Color.Transparent),
-                            ),
-                        ),
-                )
-
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -533,22 +462,26 @@ fun CameloBottomNavBar(
 
                     if (pillAlpha > 0.01f) {
                         Box(
-                            modifier = Modifier
-                                .matchParentSize(),
+                            modifier = Modifier.matchParentSize(),
                             contentAlignment = Alignment.CenterStart,
                         ) {
+                            val offsetMultiplier = if (layoutDirection == LayoutDirection.Rtl) {
+                                animatedSlot
+                            } else {
+                                animatedSlot
+                            }
                             Box(
                                 modifier = Modifier
-                                    .offset(x = slotWidth * animatedSlot)
+                                    .offset(x = slotWidth * offsetMultiplier)
                                     .width(slotWidth)
                                     .height(52.dp)
                                     .padding(horizontal = 3.dp, vertical = 2.dp)
                                     .graphicsLayer { alpha = pillAlpha }
                                     .clip(RoundedCornerShape(22.dp))
-                                    .background(pillBrush)
+                                    .background(pillColor)
                                     .border(
                                         width = 1.dp,
-                                        brush = pillBorderBrush,
+                                        color = pillBorderColor,
                                         shape = RoundedCornerShape(22.dp),
                                     ),
                             )
@@ -618,19 +551,21 @@ private fun TabCountSquareBadge(
     selected: Boolean,
     tintOverride: Color? = null,
 ) {
+    val reduceMotion = CameloTheme.reduceMotion
+    val easternDigits = CameloTheme.useEasternArabicDigits
     val targetTint = tintOverride
         ?: if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     val tint by animateColorAsState(
         targetValue = targetTint,
-        animationSpec = tween(220),
+        animationSpec = if (reduceMotion) snap() else tween(200),
         label = "tab_badge_tint",
     )
     val clampedCount = count.coerceAtLeast(1)
-    val displayCount = if (clampedCount > 99) "99" else clampedCount.toString()
+    val displayCount = if (clampedCount > 99) formatNumber(99, easternDigits) else formatNumber(clampedCount, easternDigits)
 
     Box(
         modifier = Modifier
-            .size(21.dp)
+            .size(22.dp)
             .clip(RoundedCornerShape(6.dp))
             .border(
                 width = 1.8.dp,
@@ -642,20 +577,23 @@ private fun TabCountSquareBadge(
         AnimatedContent(
             targetState = displayCount,
             transitionSpec = {
-                (scaleIn(initialScale = 0.78f, animationSpec = spring()) + fadeIn(tween(150)))
-                    .togetherWith(scaleOut(targetScale = 0.78f) + fadeOut(tween(120)))
+                if (reduceMotion) {
+                    fadeIn(snap()).togetherWith(fadeOut(snap()))
+                } else {
+                    (scaleIn(initialScale = 0.8f, animationSpec = tween(180)) + fadeIn(tween(150)))
+                        .togetherWith(scaleOut(targetScale = 0.8f, animationSpec = tween(120)) + fadeOut(tween(120)))
+                }
             },
             label = "tab_count_transition",
         ) { labelCount ->
-            Text(
-                text = labelCount,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 10.sp,
-                ),
-                color = tint,
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = labelCount,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -670,24 +608,17 @@ private fun BottomNavTabItem(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = CameloTheme.reduceMotion
     val targetColor = when {
-        selected && isIncognito -> Color(0xFF8AB4F8)
-        selected -> MaterialTheme.colorScheme.primary
-        isIncognito -> Color(0xFFAEB6C4)
+        selected && isIncognito -> Color(0xFF93C5FD)
+        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+        isIncognito -> Color(0xFFCBD5E1)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val contentColor by animateColorAsState(
         targetValue = targetColor,
-        animationSpec = tween(220),
+        animationSpec = if (reduceMotion) snap() else tween(200),
         label = "nav_tab_content_color",
-    )
-    val itemScale by animateFloatAsState(
-        targetValue = if (selected) 1.07f else 0.96f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "nav_tab_scale",
     )
 
     Column(
@@ -700,24 +631,16 @@ private fun BottomNavTabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier.graphicsLayer {
-                scaleX = itemScale
-                scaleY = itemScale
-            },
-        ) {
-            TabCountSquareBadge(
-                count = tabCount,
-                selected = selected,
-                tintOverride = contentColor,
-            )
-        }
-        Spacer(modifier = Modifier.height(3.dp))
+        TabCountSquareBadge(
+            count = tabCount,
+            selected = selected,
+            tintOverride = contentColor,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.sp,
             ),
             color = contentColor,
             maxLines = 1,
@@ -736,24 +659,17 @@ private fun BottomNavItem(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = CameloTheme.reduceMotion
     val targetColor = when {
-        selected && isIncognito -> Color(0xFF8AB4F8)
-        selected -> MaterialTheme.colorScheme.primary
-        isIncognito -> Color(0xFFAEB6C4)
+        selected && isIncognito -> Color(0xFF93C5FD)
+        selected -> MaterialTheme.colorScheme.onPrimaryContainer
+        isIncognito -> Color(0xFFCBD5E1)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val contentColor by animateColorAsState(
         targetValue = targetColor,
-        animationSpec = tween(220),
+        animationSpec = if (reduceMotion) snap() else tween(200),
         label = "nav_item_content_color",
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.09f else 0.96f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "nav_item_scale",
     )
 
     Column(
@@ -770,19 +686,13 @@ private fun BottomNavItem(
             imageVector = icon,
             contentDescription = label,
             tint = contentColor,
-            modifier = Modifier
-                .size(21.dp)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                },
+            modifier = Modifier.size(22.dp),
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.sp,
             ),
             color = contentColor,
             maxLines = 1,
@@ -799,26 +709,26 @@ fun ProtectionStatusBadge(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(100.dp),
-        color = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        border = if (isOn) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.heightIn(min = 36.dp),
+        shape = CameloShapesTokens.Chip,
+        color = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (isOn) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
                 imageVector = if (isOn) Icons.Rounded.VerifiedUser else Icons.Rounded.GppMaybe,
                 contentDescription = null,
-                tint = if (isOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(15.dp),
+                tint = if (isOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(16.dp),
             )
             Text(
                 text = stringResource(if (isOn) R.string.shield_on else R.string.shield_off),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             )
         }
     }

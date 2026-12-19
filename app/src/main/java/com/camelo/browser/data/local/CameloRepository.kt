@@ -39,6 +39,15 @@ class CameloRepository(private val dao: CameloDao) {
         dao.updateBookmark(bookmark.copy(isFavorite = !bookmark.isFavorite))
     }
 
+    suspend fun updateBookmark(bookmark: BookmarkEntity, newTitle: String, newUrl: String) {
+        dao.updateBookmark(
+            bookmark.copy(
+                title = newTitle.ifBlank { bookmark.title },
+                url = newUrl.ifBlank { bookmark.url },
+            ),
+        )
+    }
+
     suspend fun deleteBookmark(id: Long) = dao.deleteBookmarkById(id)
 
     suspend fun recordHistory(title: String, url: String) {

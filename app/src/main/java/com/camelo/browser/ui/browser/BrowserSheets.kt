@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Download
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Button
@@ -103,6 +105,8 @@ fun BrowserMenuSheet(
     onOpenReaderMode: () -> Unit = {},
     onEnterPip: () -> Unit = {},
     onTranslatePage: () -> Unit = {},
+    onOpenGallery: () -> Unit = {},
+    onOpenDataUsage: () -> Unit = {},
 ) {
     val isPageLoaded = activeTab != null && !activeTab.isNewTabPage
     val isYouTube = isPageLoaded && UrlClassifier.isYouTubeHost(activeTab?.url)
@@ -156,6 +160,13 @@ fun BrowserMenuSheet(
                         onClick = { onDismiss(); onNewTab() },
                         testTag = "menu_new_tab",
                     )
+                    ShortcutIconButton(
+                        icon = Icons.Outlined.VisibilityOff,
+                        label = stringResource(R.string.menu_tile_incognito),
+                        enabled = true,
+                        onClick = { onDismiss(); onNewIncognitoTab() },
+                        testTag = "menu_new_incognito",
+                    )
                     if (isPageLoaded) {
                         ShortcutIconButton(
                             icon = Icons.Outlined.Refresh,
@@ -199,6 +210,22 @@ fun BrowserMenuSheet(
                         label = stringResource(R.string.menu_tile_downloads),
                         testTag = "menu_downloads",
                         onClick = { onDismiss(); onOpenDownloads() },
+                    ),
+                )
+                add(
+                    MenuTileSpec(
+                        icon = Icons.Outlined.VideoLibrary,
+                        label = stringResource(R.string.gallery_menu_label),
+                        testTag = "menu_gallery",
+                        onClick = { onDismiss(); onOpenGallery() },
+                    ),
+                )
+                add(
+                    MenuTileSpec(
+                        icon = Icons.Outlined.DataUsage,
+                        label = stringResource(R.string.du_menu_label),
+                        testTag = "menu_data_usage",
+                        onClick = { onDismiss(); onOpenDataUsage() },
                     ),
                 )
                 if (isPageLoaded) {
@@ -299,14 +326,6 @@ fun BrowserMenuSheet(
                         )
                     }
                 }
-                add(
-                    MenuTileSpec(
-                        icon = Icons.Outlined.VisibilityOff,
-                        label = stringResource(R.string.menu_tile_incognito),
-                        testTag = "menu_new_incognito",
-                        onClick = { onDismiss(); onNewIncognitoTab() },
-                    ),
-                )
                 add(
                     MenuTileSpec(
                         icon = Icons.Outlined.Shield,
