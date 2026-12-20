@@ -21,8 +21,8 @@ The button always points at the newest release, so nothing here needs editing af
 
 | Field | Value |
 |---|---|
-| **Version Name** | `1.2.0` |
-| **Version Code** | `4` |
+| **Version Name** | `1.2.1` |
+| **Version Code** | `5` |
 | **Application ID** | `com.camelo.browser` |
 | **Namespace** | `com.camelo.browser` |
 | **Repository** | `https://github.com/malek-hassan-ashour/Camelo` |
@@ -46,13 +46,13 @@ The interface ships in Arabic with full RTL support, and these are the app's own
 
 ## Project Overview
 
-CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.2.0` builds on the soft blue glassmorphism light mode and deep obsidian dark mode with a redesigned Arabic-first (RTL) Home screen, a gently animated Home background with battery/thermal safeguards, an on-device **Data Usage Meter** with locale-aware units (EN/AR), a **Gallery** powered by `Media3`, automatic Incognito session closing on app exit, and previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
+CAMELO provides a clean, responsive browsing experience designed around explicit user control and transparent privacy protections. Version `1.2.1` builds on the soft blue glassmorphism light mode and deep obsidian dark mode with a redesigned Arabic-first (RTL) Home screen, a gently animated Home background with battery/thermal safeguards, an on-device **Data Usage Meter** with locale-aware units (EN/AR), a **Gallery** powered by `Media3`, automatic Incognito session closing on app exit, and previously integrated content-blocking, anti-fingerprinting, reading mode, encrypted password vault, RSS feed, picture-in-picture, and lightweight EN↔AR translation modules.
 
 ## نظرة عامة بالعربية
 
 **CAMELO (كاميلو)** متصفح أندرويد خفيف يهتم بالخصوصية، مبني على `Android WebView` بلغة Kotlin وواجهة Jetpack Compose. يجمع بين حجب الإعلانات والتتبّع على مستوى طلبات الشبكة، وواجهة عربية كاملة من اليمين إلى اليسار (RTL) مع إنجليزية كاملة، وعدّاد لاستهلاك الإنترنت داخل التطبيق، وتبويبات تصفح متخفٍّ تُغلق نفسها عند الخروج، ووضع قراءة، وخزنة كلمات مرور مشفّرة محلياً، وموجز أخبار RSS، وترجمة صفحات إنجليزي↔عربي خفيفة.
 
-المتصفح مجاني ومفتوح المصدر بترخيص Apache 2.0، ومبني على شفرة متصفح DuckDuckGo لأندرويد مع الحفاظ على حقوق النسخ الأصلية. النسخة الحالية `1.2.0` وأقل إصدار مدعوم هو Android 8.0 (API 26).
+المتصفح مجاني ومفتوح المصدر بترخيص Apache 2.0، ومبني على شفرة متصفح DuckDuckGo لأندرويد مع الحفاظ على حقوق النسخ الأصلية. النسخة الحالية `1.2.1` وأقل إصدار مدعوم هو Android 8.0 (API 26).
 
 - **تحميل آخر إصدار:** [app-release.apk](https://github.com/malek-hassan-ashour/Camelo/releases/latest/download/app-release.apk)
 - **حجب الإعلانات:** على مستوى طلبات الشبكة فقط، بدون إخفاء عناصر CSS أو سكربتات.
@@ -132,7 +132,7 @@ Page translation is implemented with a lightweight JavaScript DOM extractor/rest
 
 ## Screenshots & Visual Design
 
-The five screenshots above are committed in `docs/screenshots/`. The `v1.2.0` interface consists of:
+The five screenshots above are committed in `docs/screenshots/`. The `v1.2.1` interface consists of:
 
 - **Home Screen:** Animated soft blue radial-blob gradient in Light Mode (`#B8D2FF` base with `#CFE0FF`, `#9FC1FF`, `#E4EEFF`, `#A5D8FF`, `#C4C8FF`) / deep navy in Dark Mode (`#060A14` base with `#0B1B3A`, `#14306B`, `#1F4A9E`), single centered CAMELO emblem and wordmark, expandable central Omnibox (no misleading lock icon on Home), 4-column favicon shortcuts grid with "Add site" and long-press actions, clear Smart Mode toggle, collapsible cached news section with skeleton cards, and a subtle readability scrim preserving WCAG AA contrast.
 - **Browser Interface:** Persistent pinned top Omnibox while browsing (secure lock / insecure warning indicator for real sites), rounded floating glassmorphic bottom browsing bar, and an optional live data usage pill.
