@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,16 +50,21 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,6 +114,7 @@ import com.camelo.browser.ui.components.ProtectionStatusBadge
 import com.camelo.browser.ui.components.SiteFavicon
 import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
+import com.camelo.browser.ui.theme.formatDigits
 import com.camelo.browser.ui.theme.formatNumber
 
 /**
@@ -800,8 +808,18 @@ fun NewsSectionHeader(
     }
 }
 
+/**
+ * Determines whether an article renders as a full-width Chrome Discover hero card
+ * or a compact horizontal row card.
+ */
+internal fun isFeaturedDiscoverArticle(index: Int, hasImage: Boolean): Boolean {
+    if (index == 0) return true
+    return hasImage && index % 4 == 0
+}
+
 @Composable
-fun NewsSkeletonGridRow(
+fun NewsSkeletonDiscoverCard(
+    isHero: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = CameloTheme.reduceMotion
@@ -820,34 +838,82 @@ fun NewsSkeletonGridRow(
         ).value
     }
     val barColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)
+    val cardShape = RoundedCornerShape(20.dp)
 
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("news_skeleton_row"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        shape = cardShape,
+        color = CameloTheme.cardColor(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        repeat(2) {
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = CameloShapesTokens.Card,
-                color = CameloTheme.cardColor(),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+        if (isHero) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(barColor),
+                )
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(104.dp)
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(barColor),
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .height(16.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(barColor),
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(barColor),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.38f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(barColor),
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.45f)
+                                .fillMaxWidth(0.3f)
                                 .height(10.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(barColor),
@@ -855,18 +921,42 @@ fun NewsSkeletonGridRow(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(14.dp)
+                                .height(15.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(barColor),
                         )
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.75f)
-                                .height(14.dp)
+                                .fillMaxWidth(0.8f)
+                                .height(15.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(barColor),
                         )
                     }
+                    Box(
+                        modifier = Modifier
+                            .size(92.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(barColor),
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(barColor),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.35f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(barColor),
+                    )
                 }
             }
         }
@@ -879,7 +969,7 @@ fun NewsErrorCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = CameloShapesTokens.Card,
+        shape = RoundedCornerShape(20.dp),
         color = CameloTheme.cardColor(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
@@ -917,19 +1007,38 @@ fun NewsErrorCard(
     }
 }
 
+/**
+ * Chrome Discover-style article card.
+ * - Featured cards show a wide 16:9 image, bold headline, optional short summary, and source bar.
+ * - Compact cards show headline + category on the start side, a rounded 92dp thumbnail on the end, and source bar.
+ */
 @Composable
-fun EditorialNewsGridCard(
+fun DiscoverNewsCard(
     article: NewsArticle,
+    isFeatured: Boolean,
     smartModeActive: Boolean,
     onClick: () -> Unit,
+    onShare: () -> Unit,
+    onOpenInNewTab: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val eastern = CameloTheme.useEasternArabicDigits
     val categoryLabel = when (article.category) {
         NewsCategory.TECH -> stringResource(R.string.category_tech)
         NewsCategory.SCIENCE -> stringResource(R.string.category_science)
         NewsCategory.WORLD -> stringResource(R.string.category_world)
         NewsCategory.DESIGN -> stringResource(R.string.category_design)
+    }
+    val cardShape = RoundedCornerShape(20.dp)
+    val hasImage = !article.imageUrl.isNullOrBlank()
+    val showSnippet = remember(article.summary, article.title) {
+        val clean = article.summary.trim()
+        clean.isNotEmpty() && !clean.equals(article.title.trim(), ignoreCase = true)
+    }
+    val displayTime = remember(article.publishedLabel, eastern) {
+        val trimmed = article.publishedLabel.trim()
+        if (trimmed.isEmpty()) "" else formatDigits(trimmed, eastern)
     }
 
     Card(
@@ -937,90 +1046,268 @@ fun EditorialNewsGridCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("news_card_${article.id}"),
-        shape = CameloShapesTokens.Card,
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = CameloTheme.cardColor()),
         elevation = CardDefaults.cardElevation(defaultElevation = if (CameloTheme.isLowEndDevice) 0.dp else 1.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(104.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (!article.imageUrl.isNullOrBlank()) {
-                    SubcomposeAsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(article.imageUrl)
-                            .crossfade(!CameloTheme.reduceMotion)
-                            .build(),
-                        contentDescription = article.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                        loading = { NewsImagePlaceholder() },
-                        error = { NewsImagePlaceholder() },
-                    )
-                } else {
-                    NewsImagePlaceholder()
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = categoryLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+            if (isFeatured) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = article.sourceName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    if (hasImage) {
+                        SubcomposeAsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(article.imageUrl)
+                                .crossfade(!CameloTheme.reduceMotion)
+                                .build(),
+                            contentDescription = article.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                            loading = { NewsImagePlaceholder(iconSize = 34.dp) },
+                            error = { NewsImagePlaceholder(iconSize = 34.dp) },
+                        )
+                    } else {
+                        NewsImagePlaceholder(iconSize = 34.dp)
+                    }
+
                     if (smartModeActive && !article.matchedTopic.isNullOrBlank()) {
                         Surface(
                             shape = CameloShapesTokens.Chip,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(12.dp),
                         ) {
                             Text(
                                 text = article.matchedTopic,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
                 }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = article.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (showSnippet) {
+                        Text(
+                            text = article.summary.trim(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = categoryLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (smartModeActive && !article.matchedTopic.isNullOrBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = article.matchedTopic,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = article.title,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(92.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (hasImage) {
+                            SubcomposeAsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(article.imageUrl)
+                                    .crossfade(!CameloTheme.reduceMotion)
+                                    .build(),
+                                contentDescription = article.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                                loading = { NewsImagePlaceholder(iconSize = 24.dp) },
+                                error = { NewsImagePlaceholder(iconSize = 24.dp) },
+                            )
+                        } else {
+                            NewsImagePlaceholder(iconSize = 24.dp)
+                        }
+                    }
+                }
+            }
+
+            DiscoverSourceActionBar(
+                article = article,
+                displayTime = displayTime,
+                faviconSize = if (isFeatured) 20.dp else 18.dp,
+                onShare = onShare,
+                onOpenInNewTab = onOpenInNewTab,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiscoverSourceActionBar(
+    article: NewsArticle,
+    displayTime: String,
+    faviconSize: androidx.compose.ui.unit.Dp,
+    onShare: () -> Unit,
+    onOpenInNewTab: () -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SiteFavicon(
+            url = article.url,
+            title = article.sourceName,
+            size = faviconSize,
+            cornerRadius = if (faviconSize >= 20.dp) 6.dp else 5.dp,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = article.sourceName,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (displayTime.isNotEmpty()) {
+            Text(
+                text = " • $displayTime",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(
+            onClick = onShare,
+            modifier = Modifier.testTag("news_share_${article.id}"),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Share,
+                contentDescription = stringResource(R.string.news_share_article),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+        Box {
+            IconButton(
+                onClick = { showMenu = true },
+                modifier = Modifier.testTag("news_more_${article.id}"),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.MoreVert,
+                    contentDescription = stringResource(R.string.news_more_options),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.news_open_new_tab)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.OpenInNew,
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onOpenInNewTab()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.news_share_article)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        showMenu = false
+                        onShare()
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NewsImagePlaceholder() {
+private fun NewsImagePlaceholder(
+    iconSize: androidx.compose.ui.unit.Dp = 26.dp,
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1031,7 +1318,7 @@ private fun NewsImagePlaceholder() {
             imageVector = Icons.Outlined.Newspaper,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(iconSize),
         )
     }
 }

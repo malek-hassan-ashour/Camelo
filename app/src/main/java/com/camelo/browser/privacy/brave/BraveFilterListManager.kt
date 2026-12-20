@@ -223,18 +223,22 @@ class BraveFilterListManager(
     }
 
     private fun reloadFromDiskLocked(specs: List<BraveFilterListSpec>): Boolean {
-        val texts = specs.mapNotNull { spec ->
+        val loadedPairs = specs.mapNotNull { spec ->
             val file = getListFile(spec)
             if (file.exists() && file.length() > 0L) {
-                runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+                runCatching { file.readText(Charsets.UTF_8) }
+                    .getOrNull()
+                    ?.takeIf { isValidFilterListContent(it) }
+                    ?.let { spec.id to it }
             } else {
                 null
             }
-        }.filter { isValidFilterListContent(it) }
+        }
 
-        if (texts.isEmpty()) return false
+        if (loadedPairs.isEmpty()) return false
 
-        val activeIds = specs.map { it.id }.toSet()
+        val activeIds = loadedPairs.map { it.first }.toSet()
+        val texts = loadedPairs.map { it.second }
         val ok = engine.loadFromLists(
             listTexts = texts,
             activeListIds = activeIds,

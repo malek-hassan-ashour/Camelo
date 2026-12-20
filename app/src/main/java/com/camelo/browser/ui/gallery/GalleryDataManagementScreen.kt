@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.camelo.browser.R
 import com.camelo.browser.gallery.GalleryViewModel
 import com.camelo.browser.ui.theme.CameloTheme
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -425,11 +426,11 @@ fun formatGalleryBytes(bytes: Long): String {
     if (bytes <= 0L) return "0 B"
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format("%.1f KB", kb)
+    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
     val mb = kb / 1024.0
-    if (mb < 1024.0) return String.format("%.1f MB", mb)
+    if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
     val gb = mb / 1024.0
-    return String.format("%.2f GB", gb)
+    return String.format(Locale.US, "%.2f GB", gb)
 }
 
 fun formatGalleryDuration(ms: Long): String {
@@ -439,8 +440,8 @@ fun formatGalleryDuration(ms: Long): String {
     val minutes = (totalSeconds % 3600L) / 60L
     val seconds = totalSeconds % 60L
     return if (hours > 0L) {
-        String.format("%d:%02d:%02d", hours, minutes, seconds)
+        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
     } else {
-        String.format("%02d:%02d", minutes, seconds)
+        String.format(Locale.US, "%02d:%02d", minutes, seconds)
     }
 }

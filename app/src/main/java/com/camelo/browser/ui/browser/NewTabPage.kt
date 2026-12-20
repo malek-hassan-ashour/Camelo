@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +33,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.camelo.browser.data.local.BookmarkEntity
+import com.camelo.browser.data.news.NewsArticle
 import com.camelo.browser.data.news.NewsFeedState
 import com.camelo.browser.data.preferences.CameloPlayerMode
 import com.camelo.browser.ui.theme.CameloTheme
@@ -66,6 +67,8 @@ fun NewTabPage(
     onToggleNewsCollapsed: () -> Unit = {},
     onRefreshNews: () -> Unit,
     onOpenNewsArticle: (String) -> Unit,
+    onShareNewsArticle: (NewsArticle) -> Unit = {},
+    onOpenNewsInNewTab: (String) -> Unit = onOpenNewsArticle,
     onScrollBarsVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -196,35 +199,30 @@ fun NewTabPage(
 
                 if (!isNewsCollapsed) {
                     if (newsFeed.isLoading && newsFeed.articles.isEmpty()) {
-                        items(count = 2, key = { "skeleton_$it" }) {
-                            NewsSkeletonGridRow()
+                        items(count = 3, key = { "skeleton_$it" }) { index ->
+                            NewsSkeletonDiscoverCard(isHero = index == 0)
                         }
                     } else if (newsFeed.errorMessage != null && newsFeed.articles.isEmpty()) {
                         item(key = "news_error") {
                             NewsErrorCard(onRetry = onRefreshNews)
                         }
                     } else {
-                        val articleRows = newsFeed.articles.chunked(2)
-                        items(
-                            items = articleRows,
-                            key = { row -> row.joinToString("_") { it.id } },
-                        ) { row ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                row.forEach { article ->
-                                    EditorialNewsGridCard(
-                                        article = article,
-                                        smartModeActive = smartNewsMode,
-                                        onClick = { onOpenNewsArticle(article.url) },
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                if (row.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
+                        itemsIndexed(
+                            items = newsFeed.articles,
+                            key = { _, article -> article.id },
+                        ) { index, article ->
+                            val isFeatured = isFeaturedDiscoverArticle(
+                                index = index,
+                                hasImage = !article.imageUrl.isNullOrBlank(),
+                            )
+                            DiscoverNewsCard(
+                                article = article,
+                                isFeatured = isFeatured,
+                                smartModeActive = smartNewsMode,
+                                onClick = { onOpenNewsArticle(article.url) },
+                                onShare = { onShareNewsArticle(article) },
+                                onOpenInNewTab = { onOpenNewsInNewTab(article.url) },
+                            )
                         }
                     }
                 }

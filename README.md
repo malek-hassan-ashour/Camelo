@@ -74,7 +74,7 @@ Only features present and verified in the current repository are listed below:
 | Brave `adblock-rust` JNI layer | Implemented | `libcamelo_adblock.so` (`arm64-v8a`, `armeabi-v7a`, `x86_64`) + runtime HTTPS download of EasyList & EasyPrivacy |
 | Anti-Fingerprinting Protection | Implemented | Separate license-segregated document-start JS assets (`ddg_core_protections.js` & strict-only `canvasblocker_strict_rects.js`) |
 | Reader Mode | Implemented | `Readability4J 1.0.8` extraction + `Jsoup 1.21.1` XSS sanitization; adjustable font size |
-| RSS News Feed & Editorial News Grid | Implemented | `prof18/RSS-Parser 6.0.10` + `Jsoup 1.21.1` HTML cleanup; cached, collapsible 2-column news grid with skeleton loading cards |
+| RSS News Feed & Editorial News Grid | Implemented | `prof18/RSS-Parser 6.0.10` + `Jsoup 1.21.1` HTML cleanup; cached, collapsible Chrome Discover-style feed with hero and compact cards plus matching skeleton loading cards |
 | Data Usage Meter (`استهلاك الإنترنت`) | Implemented | Foreground `TrafficStats` deltas, Wi-Fi/mobile & browsing/downloads splits, approximate per-site ranking (Incognito excluded), billing cycle periods, RTL/LTR bar chart + table, live KB/s pill, 80%/100% alerts, CSV export, reset, Room v5 tables |
 | Locale-aware data & speed units | Implemented | `DataUsageFormatter` and `DataUsageNotifier` automatically switch between English (`B`, `KB`, `MB`, `GB`, `KB/s`) and Arabic (`بايت`, `كيلوبايت`, `ميجابايت`, `جيجابايت`, `كيلوبايت/ث`) when app language changes, while honoring Eastern/Western digits |
 | Local Gallery & Media Playback | Implemented | Local downloaded media library with `AndroidX Media3 1.7.1`, private storage management, and filename parsing |

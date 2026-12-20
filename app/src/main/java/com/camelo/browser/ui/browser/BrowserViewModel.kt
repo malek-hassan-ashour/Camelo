@@ -27,6 +27,10 @@ import com.camelo.browser.data.updates.ReleaseCheckStatus
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.privacy.brave.BraveRuntimeState
+import com.camelo.browser.privacy.brave.RedirectBlockDiagnostics
+import com.camelo.browser.privacy.brave.RedirectBlockLayer
+import com.camelo.browser.privacy.brave.RedirectDiagnosticEntry
+import com.camelo.browser.privacy.brave.RedirectEvaluationResult
 import com.camelo.browser.privacy.fingerprint.FingerprintingAllowlist
 import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
 import com.camelo.browser.privacy.fingerprint.FingerprintingRuntimeState
@@ -143,6 +147,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private var forceYouTubeOnce = false
     private val suppressedSegmentStarts = mutableSetOf<Int>()
+    val redirectDiagnostics = RedirectBlockDiagnostics()
+    private val _recentRedirectDiagnostics = MutableStateFlow<List<RedirectDiagnosticEntry>>(emptyList())
+    val recentRedirectDiagnostics: StateFlow<List<RedirectDiagnosticEntry>> = _recentRedirectDiagnostics
 
     private val latestSettings = MutableStateFlow(PrivacySettings())
     private val latestAdBlockingDisabledSession = MutableStateFlow(false)
@@ -552,6 +559,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun openUrlInNewTab(url: String, incognito: Boolean = false) {
+        val newId = createTabInternal(switchToNew = true, incognito = incognito)
+        adClickManager.setActiveTabId(newId)
+        navigateActiveTab(url)
+    }
+
     private fun createTabInternal(switchToNew: Boolean = true, incognito: Boolean = false): String {
         val newId = UUID.randomUUID().toString()
         _tabs.update { it + BrowserTab(id = newId, isIncognito = incognito) }
@@ -790,6 +803,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             repository.clearAllHistory()
             adClickManager.clearAll()
             translationManager.clearCache()
+            redirectDiagnostics.clear()
+            _recentRedirectDiagnostics.value = emptyList()
             closeAllTabs()
 
             delay(950)
@@ -1016,6 +1031,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun clearTrackerLogs() {
+        redirectDiagnostics.clear()
+        _recentRedirectDiagnostics.value = emptyList()
         viewModelScope.launch { repository.clearTrackerLogs() }
     }
 
@@ -1127,6 +1144,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 easyListEnabled = true,
                 easyPrivacyEnabled = true,
             )
+            redirectDiagnostics.clear()
+            _recentRedirectDiagnostics.value = emptyList()
             showSnackbar("Brave layer defaults restored")
         }
     }
@@ -1648,6 +1667,28 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             return true
         }
         return false
+    }
+
+    override fun onRedirectOrPopupBlocked(
+        tabId: String,
+        result: RedirectEvaluationResult,
+        isIncognito: Boolean,
+    ) {
+        if (!result.shouldBlock) return
+        redirectDiagnostics.record(result, isIncognito)
+        _recentRedirectDiagnostics.value = redirectDiagnostics.snapshot()
+        if (result.layer == RedirectBlockLayer.BRAVE) {
+            viewModelScope.launch {
+                prefs.incrementBraveBlockedCount()
+            }
+        }
+    }
+
+    override fun onOpenPopupUrl(tabId: String, url: String, isIncognito: Boolean) {
+        if (onShouldOverrideUrl(tabId, url)) return
+        mainHandler.post {
+            navigateActiveTab(rawUrl = url, inNewTab = true, incognito = isIncognito)
+        }
     }
 
     override fun onVideoProgress(tabId: String, currentSec: Int, durationSec: Int) {

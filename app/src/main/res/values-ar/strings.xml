@@ -382,7 +382,7 @@
     <string name="tab_manager_title">إدارة التبويبات</string>
     <string name="appearance_title">المظهر</string>
     <string name="choose_visual_theme">اختر السمة المرئية</string>
-    <string name="editorial_news_title">أخبار مختارة</string>
+    <string name="editorial_news_title">اكتشف</string>
     <string name="quick_actions_title">إجراءات سريعة</string>
     <string name="menu_tile_bookmarks">الإشارات</string>
     <string name="menu_tile_history">السجل</string>
@@ -584,8 +584,8 @@
     <string name="du_warn_80_title">تنبيه عند 80%</string>
     <string name="du_warn_100_title">تنبيه عند 100%</string>
     <string name="du_warn_no_block_note">تنبيهات فقط — لا يقوم CAMELO بحظر الاتصال تلقائياً.</string>
-    <string name="du_banner_80_title">وصلت إلى 80% من حد بيانات الهاتف</string>
-    <string name="du_banner_100_title">وصلت إلى 100% من حد بيانات الهاتف</string>
+    <string name="du_banner_80_title" formatted="false">وصلت إلى 80% من حد بيانات الهاتف</string>
+    <string name="du_banner_100_title" formatted="false">وصلت إلى 100% من حد بيانات الهاتف</string>
     <string name="du_banner_body">استخدمت %1$s من %2$s في هذه الدورة. بدون حظر تلقائي.</string>
     <string name="du_export_csv">تصدير CSV</string>
     <string name="du_export_done">تم حفظ ملف الاستهلاك اليومي (CSV)</string>
@@ -616,7 +616,12 @@
     <string name="settings_animated_bg_title">خلفية متحركة</string>
     <string name="settings_animated_bg_subtitle">تدرج أزرق هادئ ومتنفس في الشاشة الرئيسية فقط</string>
     <string name="settings_pause_motion_power_title">إيقاف الحركة عند توفير الطاقة</string>
-    <string name="settings_pause_motion_power_subtitle">تثبيت الخلفية عند تفعيل توفير الطاقة أو البطارية أقل من 20% أو ارتفاع الحرارة</string>
+    <string name="settings_pause_motion_power_subtitle" formatted="false">تثبيت الخلفية عند تفعيل توفير الطاقة أو البطارية أقل من 20% أو ارتفاع الحرارة</string>
+
+    <!-- Chrome Discover News Feed -->
+    <string name="news_share_article">مشاركة الخبر</string>
+    <string name="news_open_new_tab">فتح في تبويب جديد</string>
+    <string name="news_more_options">خيارات إضافية</string>
 </resources>
 
 

@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import androidx.compose.ui.graphics.ImageBitmap
@@ -20,11 +23,14 @@ import com.camelo.browser.privacy.TrackerDatabase
 import com.camelo.browser.privacy.TrackerMatch
 import com.camelo.browser.privacy.UrlClassifier
 import com.camelo.browser.privacy.YouTubeAdAndSegmentScripts
+import com.camelo.browser.privacy.brave.AdRedirectGuard
 import com.camelo.browser.privacy.brave.BraveAdblockEngine
 import com.camelo.browser.privacy.brave.BraveAllowlistValidator
+import com.camelo.browser.privacy.brave.RedirectEvaluationResult
 import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionManager
 import com.camelo.browser.privacy.fingerprint.FingerprintingProtectionMode
 import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 interface WebViewEventListener {
     fun onPageStarted(tabId: String, url: String)
@@ -46,6 +52,8 @@ interface WebViewEventListener {
     )
     fun onPageError(tabId: String, url: String, description: String, isOffline: Boolean) {}
     fun onScrollDelta(tabId: String, deltaY: Int) {}
+    fun onRedirectOrPopupBlocked(tabId: String, result: RedirectEvaluationResult, isIncognito: Boolean) {}
+    fun onOpenPopupUrl(tabId: String, url: String, isIncognito: Boolean) {}
 }
 
 data class PrivacyRuntimeSnapshot(
@@ -74,6 +82,8 @@ class WebViewRegistry(
     private val webViews = mutableMapOf<String, WebView>()
     private val incognitoTabIds = mutableSetOf<String>()
     private val currentDocUrls = mutableMapOf<String, String>()
+    private val pendingPopupWebViews = mutableMapOf<String, MutableSet<WebView>>()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @SuppressLint("SetJavaScriptEnabled")
     fun getOrCreate(tabId: String, desktopMode: Boolean, isIncognito: Boolean): WebView {
@@ -122,6 +132,7 @@ class WebViewRegistry(
 
     fun destroyTab(tabId: String) {
         currentDocUrls.remove(tabId)
+        destroyPendingPopups(tabId)
         fingerprintingManager?.cleanupTab(tabId)
         val wasIncognito = incognitoTabIds.remove(tabId)
         webViews.remove(tabId)?.let { webView ->
@@ -229,6 +240,8 @@ class WebViewRegistry(
                 builtInZoomControls = true
                 displayZoomControls = false
                 setSupportZoom(true)
+                setSupportMultipleWindows(true)
+                javaScriptCanOpenWindowsAutomatically = false
                 mediaPlaybackRequiresUserGesture = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 textZoom = snapshot.textZoomPercent
@@ -291,6 +304,31 @@ class WebViewRegistry(
                         listener.onTitleReceived(tabId, title)
                     }
                 }
+
+                override fun onCreateWindow(
+                    view: WebView?,
+                    isDialog: Boolean,
+                    isUserGesture: Boolean,
+                    resultMsg: Message?,
+                ): Boolean {
+                    val sourceUrl = currentDocUrls[tabId] ?: view?.url
+                    if (!isUserGesture) {
+                        listener.onRedirectOrPopupBlocked(
+                            tabId = tabId,
+                            result = AdRedirectGuard.evaluatePopupWithoutGesture(sourceUrl),
+                            isIncognito = isIncognito,
+                        )
+                        return false
+                    }
+                    val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                    return inspectAndHandlePopup(
+                        tabId = tabId,
+                        sourceUrl = sourceUrl,
+                        isIncognito = isIncognito,
+                        transport = transport,
+                        resultMsg = resultMsg,
+                    )
+                }
             }
 
             webViewClient = object : WebViewClient() {
@@ -299,7 +337,26 @@ class WebViewRegistry(
                     request: WebResourceRequest?,
                 ): Boolean {
                     val url = request?.url?.toString() ?: return false
-                    return listener.onShouldOverrideUrl(tabId, url)
+                    if (listener.onShouldOverrideUrl(tabId, url)) {
+                        return true
+                    }
+                    val sourceUrl = currentDocUrls[tabId] ?: view?.url
+                    val currentSnapshot = snapshotProvider()
+                    val result = AdRedirectGuard.evaluateNavigation(
+                        targetUrl = url,
+                        sourceUrl = sourceUrl,
+                        isRedirect = request.isForMainFrame && request.isRedirect,
+                        trackerBlockingEnabled = currentSnapshot.trackerBlockingEnabled,
+                        whitelistedDomains = currentSnapshot.whitelistedDomains,
+                        braveAdBlockingEnabled = currentSnapshot.braveAdBlockingEnabled,
+                        braveAllowlist = currentSnapshot.braveAllowlist,
+                        braveShouldBlock = currentSnapshot.braveShouldBlock,
+                    )
+                    if (result.shouldBlock) {
+                        listener.onRedirectOrPopupBlocked(tabId, result, isIncognito)
+                        return true
+                    }
+                    return false
                 }
 
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -413,7 +470,9 @@ class WebViewRegistry(
                     ) {
                         val acceptHeader = request.requestHeaders?.get("Accept")
                             ?: request.requestHeaders?.get("accept")
-                        val requestType = BraveAdblockEngine.inferRequestType(reqUrl, acceptHeader)
+                        val secFetchDest = request.requestHeaders?.get("Sec-Fetch-Dest")
+                            ?: request.requestHeaders?.get("sec-fetch-dest")
+                        val requestType = BraveAdblockEngine.inferRequestType(reqUrl, acceptHeader, secFetchDest)
                         val method = request.method ?: "GET"
                         if (currentSnapshot.braveShouldBlock(reqUrl, docUrl, requestType, method)) {
                             listener.onBraveBlocked(tabId)
@@ -427,6 +486,111 @@ class WebViewRegistry(
         }
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun inspectAndHandlePopup(
+        tabId: String,
+        sourceUrl: String?,
+        isIncognito: Boolean,
+        transport: WebView.WebViewTransport,
+        resultMsg: Message,
+    ): Boolean {
+        val handled = AtomicBoolean(false)
+        val popupWebView = runCatching {
+            WebView(context).apply {
+                settings.apply {
+                    javaScriptEnabled = false
+                    domStorageEnabled = false
+                    databaseEnabled = false
+                    cacheMode = WebSettings.LOAD_NO_CACHE
+                    setSupportMultipleWindows(false)
+                    javaScriptCanOpenWindowsAutomatically = false
+                }
+            }
+        }.getOrNull() ?: return false
+
+        pendingPopupWebViews.getOrPut(tabId) { mutableSetOf() }.add(popupWebView)
+
+        val timeoutRunnable = Runnable {
+            if (handled.compareAndSet(false, true)) {
+                cleanupPopupWebView(tabId, popupWebView)
+            }
+        }
+
+        fun finishInspection(targetUrl: String) {
+            if (AdRedirectGuard.isAboutBlank(targetUrl)) return
+            if (!handled.compareAndSet(false, true)) return
+            mainHandler.removeCallbacks(timeoutRunnable)
+            cleanupPopupWebView(tabId, popupWebView)
+
+            val currentSnapshot = snapshotProvider()
+            val result = AdRedirectGuard.evaluatePopupTarget(
+                targetUrl = targetUrl,
+                sourceUrl = sourceUrl,
+                trackerBlockingEnabled = currentSnapshot.trackerBlockingEnabled,
+                whitelistedDomains = currentSnapshot.whitelistedDomains,
+                braveAdBlockingEnabled = currentSnapshot.braveAdBlockingEnabled,
+                braveAllowlist = currentSnapshot.braveAllowlist,
+                braveShouldBlock = currentSnapshot.braveShouldBlock,
+            )
+            if (result.shouldBlock) {
+                listener.onRedirectOrPopupBlocked(tabId, result, isIncognito)
+            } else {
+                listener.onOpenPopupUrl(tabId, targetUrl, isIncognito)
+            }
+        }
+
+        popupWebView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?,
+            ): Boolean {
+                val url = request?.url?.toString() ?: return true
+                finishInspection(url)
+                return true
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                val safeUrl = url ?: return
+                if (!AdRedirectGuard.isAboutBlank(safeUrl)) {
+                    view?.stopLoading()
+                    finishInspection(safeUrl)
+                }
+            }
+        }
+
+        mainHandler.postDelayed(timeoutRunnable, POPUP_INSPECT_TIMEOUT_MS)
+        transport.webView = popupWebView
+        resultMsg.sendToTarget()
+        return true
+    }
+
+    private fun cleanupPopupWebView(tabId: String, popupWebView: WebView) {
+        pendingPopupWebViews[tabId]?.remove(popupWebView)
+        if (pendingPopupWebViews[tabId]?.isEmpty() == true) {
+            pendingPopupWebViews.remove(tabId)
+        }
+        mainHandler.post {
+            runCatching {
+                popupWebView.stopLoading()
+                popupWebView.destroy()
+            }
+        }
+    }
+
+    private fun destroyPendingPopups(tabId: String) {
+        val pending = pendingPopupWebViews.remove(tabId)?.toList().orEmpty()
+        pending.forEach { popupWebView ->
+            runCatching {
+                popupWebView.stopLoading()
+                popupWebView.destroy()
+            }
+        }
+    }
+
     private fun emptyResponse(): WebResourceResponse =
         WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+
+    companion object {
+        private const val POPUP_INSPECT_TIMEOUT_MS = 3_000L
+    }
 }

@@ -382,7 +382,7 @@
     <string name="tab_manager_title">Tab Manager</string>
     <string name="appearance_title">Appearance</string>
     <string name="choose_visual_theme">Choose a visual theme</string>
-    <string name="editorial_news_title">Editorial News</string>
+    <string name="editorial_news_title">Discover</string>
     <string name="quick_actions_title">Quick Actions</string>
     <string name="menu_tile_bookmarks">Bookmarks</string>
     <string name="menu_tile_history">History</string>
@@ -584,8 +584,8 @@
     <string name="du_warn_80_title">Warning at 80%</string>
     <string name="du_warn_100_title">Warning at 100%</string>
     <string name="du_warn_no_block_note">Alerts only — CAMELO never blocks your connection.</string>
-    <string name="du_banner_80_title">You reached 80% of your mobile limit</string>
-    <string name="du_banner_100_title">You reached 100% of your mobile limit</string>
+    <string name="du_banner_80_title" formatted="false">You reached 80% of your mobile limit</string>
+    <string name="du_banner_100_title" formatted="false">You reached 100% of your mobile limit</string>
     <string name="du_banner_body">%1$s used of %2$s this cycle. No automatic blocking.</string>
     <string name="du_export_csv">Export CSV</string>
     <string name="du_export_done">Daily usage CSV saved</string>
@@ -616,7 +616,12 @@
     <string name="settings_animated_bg_title">Animated background</string>
     <string name="settings_animated_bg_subtitle">Gentle drifting blue gradient on the Home screen</string>
     <string name="settings_pause_motion_power_title">Pause motion on power save</string>
-    <string name="settings_pause_motion_power_subtitle">Freeze background when Battery Saver is on, battery is under 20%, or device warms up</string>
+    <string name="settings_pause_motion_power_subtitle" formatted="false">Freeze background when Battery Saver is on, battery is under 20%, or device warms up</string>
+
+    <!-- Chrome Discover News Feed -->
+    <string name="news_share_article">Share article</string>
+    <string name="news_open_new_tab">Open in new tab</string>
+    <string name="news_more_options">More options</string>
 </resources>
 
 

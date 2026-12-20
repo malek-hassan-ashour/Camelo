@@ -302,6 +302,15 @@ fun BrowserScreen(
                         onToggleNewsCollapsed = { viewModel.setNewsCollapsed(!uiState.settings.newsCollapsed) },
                         onRefreshNews = { viewModel.refreshNewsFeed() },
                         onOpenNewsArticle = { url -> viewModel.navigateActiveTab(url) },
+                        onShareNewsArticle = { article ->
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, article.title)
+                                putExtra(Intent.EXTRA_TEXT, "${article.title}\n${article.url}")
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, article.title))
+                        },
+                        onOpenNewsInNewTab = { url -> viewModel.openUrlInNewTab(url, incognito = false) },
                         onScrollBarsVisibilityChanged = viewModel::setChromeBarsVisible,
                     )
                 } else {

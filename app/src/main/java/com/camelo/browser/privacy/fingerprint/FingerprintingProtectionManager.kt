@@ -81,12 +81,14 @@ class FingerprintingProtectionManager(
             removeHandlerLocked(tabId)
             if (script.isNotBlank()) {
                 runCatching {
-                    val handler = WebViewCompat.addDocumentStartJavaScript(
-                        webView,
-                        script,
-                        ALL_ORIGINS,
-                    )
-                    handlersByTab[tabId] = handler
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                        val handler = WebViewCompat.addDocumentStartJavaScript(
+                            webView,
+                            script,
+                            ALL_ORIGINS,
+                        )
+                        handlersByTab[tabId] = handler
+                    }
                 }.onFailure { err ->
                     _runtimeState.value = FingerprintingRuntimeState(
                         documentStartSupported = true,
@@ -121,7 +123,9 @@ class FingerprintingProtectionManager(
 
     private fun removeHandlerLocked(tabId: String) {
         handlersByTab.remove(tabId)?.let { handler ->
-            runCatching { handler.remove() }
+            if (runCatching { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }.getOrDefault(false)) {
+                runCatching { handler.remove() }
+            }
         }
     }
 

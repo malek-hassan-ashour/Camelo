@@ -75,6 +75,7 @@ import com.camelo.browser.ui.theme.CameloShapesTokens
 import com.camelo.browser.ui.theme.CameloTheme
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 private enum class DownloadFilter {
     ALL,
@@ -433,7 +434,13 @@ private fun ActiveDownloadCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                DownloadTypeIcon(fileName = item.fileName, mimeType = item.mimeType, useBlueTint = true)
+                DownloadTypeIcon(
+                    fileName = item.fileName,
+                    mimeType = item.mimeType,
+                    useBlueTint = true,
+                    size = 44.dp,
+                    cornerRadius = 12.dp,
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.fileName,
@@ -535,7 +542,16 @@ private fun CompletedDownloadCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DownloadTypeIcon(fileName = item.fileName, mimeType = item.mimeType, useBlueTint = false)
+            DownloadThumbnail(
+                fileName = item.fileName,
+                mimeType = item.mimeType,
+                localUri = item.localUri,
+                isFailed = isFailed,
+                useBlueTint = false,
+                size = 52.dp,
+                cornerRadius = 12.dp,
+                testTag = "download_thumbnail_${item.id}",
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.fileName,
@@ -622,24 +638,27 @@ private fun CompletedDownloadCard(
 }
 
 @Composable
-private fun DownloadTypeIcon(
+internal fun DownloadTypeIcon(
     fileName: String,
     mimeType: String,
     useBlueTint: Boolean,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 44.dp,
+    cornerRadius: androidx.compose.ui.unit.Dp = 12.dp,
 ) {
     val lower = fileName.lowercase()
     val mime = mimeType.lowercase()
     val icon = when {
         lower.endsWith(".pdf") || mime.contains("pdf") -> Icons.Outlined.Description
-        mime.startsWith("image/") || lower.endsWith(".png") || lower.endsWith(".jpg") -> Icons.Outlined.Image
+        mime.startsWith("image/") || lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") -> Icons.Outlined.Image
         lower.endsWith(".apk") || mime.contains("package-archive") -> Icons.Outlined.Android
-        mime.startsWith("video/") || lower.endsWith(".mp4") -> Icons.Outlined.VideoFile
+        mime.startsWith("video/") || lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm") -> Icons.Outlined.VideoFile
         else -> Icons.Outlined.InsertDriveFile
     }
     Box(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(RoundedCornerShape(12.dp))
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius))
             .background(
                 if (useBlueTint) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
             ),
@@ -649,7 +668,7 @@ private fun DownloadTypeIcon(
             imageVector = icon,
             contentDescription = null,
             tint = if (useBlueTint) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size((size.value * 0.5f).coerceIn(20f, 26f).dp),
         )
     }
 }
@@ -657,9 +676,9 @@ private fun DownloadTypeIcon(
 private fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format("%.1f KB", kb)
+    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
     val mb = kb / 1024.0
-    if (mb < 1024.0) return String.format("%.1f MB", mb)
+    if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
     val gb = mb / 1024.0
-    return String.format("%.2f GB", gb)
+    return String.format(Locale.US, "%.2f GB", gb)
 }

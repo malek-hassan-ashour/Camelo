@@ -178,9 +178,25 @@ class BraveAdblockEngine internal constructor(
     companion object {
         /**
          * Conservative resource-type inference for Android WebView `shouldInterceptRequest`.
-         * WebView does not expose Chromium's internal ResourceType enum directly.
+         * WebView does not expose Chromium's internal ResourceType enum directly, so we check
+         * `Sec-Fetch-Dest` (when sent by Chromium WebView), URL extension, and `Accept` header.
          */
-        fun inferRequestType(url: String, acceptHeader: String?): String {
+        fun inferRequestType(
+            url: String,
+            acceptHeader: String?,
+            secFetchDest: String? = null,
+        ): String {
+            when (secFetchDest?.trim()?.lowercase(Locale.ROOT)) {
+                "iframe", "frame", "fencedframe" -> return "subdocument"
+                "document" -> return "document"
+                "script", "worker", "sharedworker", "serviceworker" -> return "script"
+                "style" -> return "stylesheet"
+                "image" -> return "image"
+                "font" -> return "font"
+                "video", "audio", "track" -> return "media"
+                "object", "embed" -> return "object"
+                "empty" -> return "xmlhttprequest"
+            }
             val cleanPath = url.substringBefore('?').substringBefore('#').lowercase(Locale.ROOT)
             when {
                 cleanPath.endsWith(".js") || cleanPath.endsWith(".mjs") -> return "script"
